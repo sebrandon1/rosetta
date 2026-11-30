@@ -1,0 +1,951 @@
+[
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "e999b96b-0004-579c-bc73-ab03f92663ab",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 15.000000000000247,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "e999b96b-0004-579c-bc73-ab03f92663ab",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 17.82777777777731,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "e999b96b-0004-579c-bc73-ab03f92663ab",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 20.730555555556094,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "e999b96b-0004-579c-bc73-ab03f92663ab",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 25.49999999995862,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "e999b96b-0004-579c-bc73-ab03f92663ab",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1.229059829050283,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "0ebd0847-1fd7-5e2c-b60b-7ccfbb31e304",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 8,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "0ebd0847-1fd7-5e2c-b60b-7ccfbb31e304",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 8,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "0ebd0847-1fd7-5e2c-b60b-7ccfbb31e304",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 8,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "0ebd0847-1fd7-5e2c-b60b-7ccfbb31e304",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 104,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "0ebd0847-1fd7-5e2c-b60b-7ccfbb31e304",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 4,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "53739174-e7bb-5a29-a52f-9505bb41a504",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.20125,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "53739174-e7bb-5a29-a52f-9505bb41a504",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.27125,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "53739174-e7bb-5a29-a52f-9505bb41a504",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.38625,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "53739174-e7bb-5a29-a52f-9505bb41a504",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.2625,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "53739174-e7bb-5a29-a52f-9505bb41a504",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.007884615384615384,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "9632370c-2b88-52bc-9a5f-f51568de570d",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.204380799685279,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "9632370c-2b88-52bc-9a5f-f51568de570d",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.31234556690911797,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "9632370c-2b88-52bc-9a5f-f51568de570d",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.3127631449218736,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "9632370c-2b88-52bc-9a5f-f51568de570d",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.5172830382282703,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "9632370c-2b88-52bc-9a5f-f51568de570d",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.14789327391756046,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "d92203b9-a3a5-5f80-ad49-4ea91794defe",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 26773235587.163967,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "d92203b9-a3a5-5f80-ad49-4ea91794defe",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 23140133034.015743,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "d92203b9-a3a5-5f80-ad49-4ea91794defe",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 23126081193.687702,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "d92203b9-a3a5-5f80-ad49-4ea91794defe",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 48205349951.46502,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "d92203b9-a3a5-5f80-ad49-4ea91794defe",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 14286118701.189077,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "c8a7b0e0-4433-54a6-953f-fde0bfecff85",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 33650816341,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "c8a7b0e0-4433-54a6-953f-fde0bfecff85",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 33650816341,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "c8a7b0e0-4433-54a6-953f-fde0bfecff85",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 33650816342,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "c8a7b0e0-4433-54a6-953f-fde0bfecff85",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 99862556672,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "c8a7b0e0-4433-54a6-953f-fde0bfecff85",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16765644800,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 12.956239074143316,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16.33577440220736,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16.774046177494405,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 74.47634039557751,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 5.74289060860097,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "5387252a-3ea5-570e-8a1a-467ecf59b91a",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 417427009536,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 401220111872,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 399118336000,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 122401247232,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 452019339264,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "/dev/nvme0n1p4",
+      "fstype": "xfs",
+      "mountpoint": "/"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16597988352,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16597988352,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16597988352,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16597988352,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "18f1afa5-209f-567c-8464-6ffc0c68238f",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 16597988352,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "tmpfs",
+      "fstype": "tmpfs",
+      "mountpoint": "/run"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "a25a2cfb-4528-59ea-8d7b-9e05a072a3e5",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1326017.78,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "a25a2cfb-4528-59ea-8d7b-9e05a072a3e5",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 980223.11,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "a25a2cfb-4528-59ea-8d7b-9e05a072a3e5",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1011456,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "a25a2cfb-4528-59ea-8d7b-9e05a072a3e5",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 642210.4,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "a25a2cfb-4528-59ea-8d7b-9e05a072a3e5",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 342824.98,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "3e98aac8-c9dc-5111-9514-80ee89e927de",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 1318571.8,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "3e98aac8-c9dc-5111-9514-80ee89e927de",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 901122.6,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "3e98aac8-c9dc-5111-9514-80ee89e927de",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 955001.2,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "3e98aac8-c9dc-5111-9514-80ee89e927de",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 410233.9,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "3e98aac8-c9dc-5111-9514-80ee89e927de",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 87356.71,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "70636e39-ee57-5298-bc3a-8b1f24b41688",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "70636e39-ee57-5298-bc3a-8b1f24b41688",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "70636e39-ee57-5298-bc3a-8b1f24b41688",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "70636e39-ee57-5298-bc3a-8b1f24b41688",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "70636e39-ee57-5298-bc3a-8b1f24b41688",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "be6bdaa5-2cd4-5b7f-9611-2ab9fcc21e8b",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "be6bdaa5-2cd4-5b7f-9611-2ab9fcc21e8b",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "be6bdaa5-2cd4-5b7f-9611-2ab9fcc21e8b",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "be6bdaa5-2cd4-5b7f-9611-2ab9fcc21e8b",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "be6bdaa5-2cd4-5b7f-9611-2ab9fcc21e8b",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "6db68460-5d38-54cd-952b-c150e1482b51",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "6db68460-5d38-54cd-952b-c150e1482b51",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "6db68460-5d38-54cd-952b-c150e1482b51",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "6db68460-5d38-54cd-952b-c150e1482b51",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "6db68460-5d38-54cd-952b-c150e1482b51",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.020577777777778767,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "nvme0n1"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.016422222222221686,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "nvme0n1"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.019777777777778737,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "nvme0n1"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.0005777777777742206,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "nvme0n1"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.00013333333333333838,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "nvme0n1"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.005144444444444692,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "dm-0"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.004105555555555421,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "dm-0"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-master-2",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.004944444444444684,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "dm-0"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-0",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.00014444444444355515,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "dm-0"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "node-worker-1",
+    "resourceTypeId": "type-k8s-node",
+    "performanceMeasurementDefinitionId": "2c509d85-1e8e-5fb6-851e-85249fefe413",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.000033333333333334595,
+    "isSuspect": false,
+    "measurementDimensions": {
+      "device": "dm-0"
+    }
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "cluster-spoke-1",
+    "resourceTypeId": "type-node-cluster",
+    "performanceMeasurementDefinitionId": "905dbfb9-2a7d-50f8-84bb-2c3cbf9b68b3",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.05319856459330022,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "cluster-spoke-1",
+    "resourceTypeId": "type-node-cluster",
+    "performanceMeasurementDefinitionId": "4bf91fba-f0db-564c-87b3-98252b2ba473",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 7.768285714277879,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "cluster-spoke-1",
+    "resourceTypeId": "type-node-cluster",
+    "performanceMeasurementDefinitionId": "7f296fc5-6727-532b-80d0-9614ece120c1",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 132,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "cluster-spoke-1",
+    "resourceTypeId": "type-node-cluster",
+    "performanceMeasurementDefinitionId": "224d4ee0-0994-57b3-89df-f19ab0471d3d",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 0.3798170589324498,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "cluster-spoke-1",
+    "resourceTypeId": "type-node-cluster",
+    "performanceMeasurementDefinitionId": "cd69fd59-02c4-54ee-8b20-803c84ed137b",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 51383377920,
+    "isSuspect": false
+  },
+  {
+    "performanceMeasurementJobId": "job-1",
+    "resourceId": "cluster-spoke-1",
+    "resourceTypeId": "type-node-cluster",
+    "performanceMeasurementDefinitionId": "f244677c-1771-5f3a-918e-c5663de97a22",
+    "timeStamp": "2026-11-30T21:01:37.43Z",
+    "measurementValue": 217580650496,
+    "isSuspect": false
+  }
+]

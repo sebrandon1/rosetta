@@ -1,0 +1,66 @@
+{
+  "overrides": [
+    {
+      "class": "NodeCluster",
+      "name": "clusterCpuCapacityCores",
+      "sumBy": ["cluster"],
+      "reason": "cluster:capacity_cpu_cores:sum is split by node-role labels; the cluster total needs sum by (cluster).",
+      "evidence": "cnfdt16: two series, 24 (master) + 108 (other) = 132 cores."
+    },
+    {
+      "class": "NodeCluster",
+      "name": "clusterMemoryCapacityBytes",
+      "sumBy": ["cluster"],
+      "reason": "cluster:capacity_memory_bytes:sum is split by node-role labels; the cluster total needs sum by (cluster).",
+      "evidence": "cnfdt16: two series split by label_node_role_kubernetes_io."
+    },
+    {
+      "class": "KubernetesNode",
+      "name": "legacyAllocatableCpuCores",
+      "disable": "kube_node_status_allocatable_cpu_cores was removed in kube-state-metrics v2; use allocatableCpuCores.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "KubernetesNode",
+      "name": "legacyAllocatableMemoryBytes",
+      "disable": "kube_node_status_allocatable_memory_bytes was removed in kube-state-metrics v2.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "KubernetesNode",
+      "name": "legacyCapacityCpuCores",
+      "disable": "kube_node_status_capacity_cpu_cores was removed in kube-state-metrics v2.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "KubernetesNode",
+      "name": "legacyCapacityPods",
+      "disable": "kube_node_status_capacity_pods was removed in kube-state-metrics v2.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "NodeCluster",
+      "name": "kube_pod_container_resource_limits_cpu_cores",
+      "disable": "Removed in kube-state-metrics v2; replaced by kube_pod_container_resource_limits{resource=\"cpu\"}.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "NodeCluster",
+      "name": "kube_pod_container_resource_limits_memory_bytes",
+      "disable": "Removed in kube-state-metrics v2; replaced by kube_pod_container_resource_limits{resource=\"memory\"}.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "NodeCluster",
+      "name": "kube_pod_container_resource_requests_cpu_cores",
+      "disable": "Removed in kube-state-metrics v2; replaced by kube_pod_container_resource_requests{resource=\"cpu\"}.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    },
+    {
+      "class": "NodeCluster",
+      "name": "kube_pod_container_resource_requests_memory_bytes",
+      "disable": "Removed in kube-state-metrics v2; replaced by kube_pod_container_resource_requests{resource=\"memory\"}.",
+      "evidence": "No series on cnfdt16 or local-cluster."
+    }
+  ]
+}
