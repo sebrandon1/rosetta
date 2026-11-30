@@ -1,0 +1,2086 @@
+{
+ "100 * (1 - node_filesystem_avail_bytes{cluster=\"spoke-1\"} / node_filesystem_size_bytes{cluster=\"spoke-1\"})": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "12.956239074143316"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16.33577440220736"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16.774046177494405"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "74.47634039557751"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "5.74289060860097"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1.0"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1.0"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1.0"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1.0"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "100 * instance:node_cpu_utilisation:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "15.000000000000247"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "15.000000000000247"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "17.82777777777731"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "20.730555555556094"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "25.49999999995862"
+     ]
+    },
+    {
+     "metric": {
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1.229059829050283"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "cluster:capacity_cpu_cores:sum{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "cluster:capacity_cpu_cores:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "label_kubernetes_io_arch": "amd64",
+      "label_node_openshift_io_os_id": "rhel",
+      "label_node_role_kubernetes_io": "master",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "24.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "cluster:capacity_cpu_cores:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "label_kubernetes_io_arch": "amd64",
+      "label_node_openshift_io_os_id": "rhel",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "108.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "cluster:capacity_memory_bytes:sum{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "cluster:capacity_memory_bytes:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "label_node_role_kubernetes_io": "master",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "100952449024.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "cluster:capacity_memory_bytes:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "116628201472.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "cluster:cpu_usage_cores:sum{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "cluster:cpu_usage_cores:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "7.768285714277879"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "cluster:memory_usage:ratio{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "cluster:memory_usage:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "0.3798170589324498"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "cluster:memory_usage_bytes:sum{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "cluster:memory_usage_bytes:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "51383377920.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "cluster:node_cpu:ratio{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "cluster:node_cpu:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true"
+     },
+     "value": [
+      1796072497.43,
+      "0.05319856459330022"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_load1_per_cpu:ratio{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_load1_per_cpu:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.20125"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_load1_per_cpu:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.27125"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_load1_per_cpu:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.38625"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_load1_per_cpu:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.2625"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_load1_per_cpu:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.007884615384615384"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_memory_utilisation:ratio{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_memory_utilisation:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.204380799685279"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_memory_utilisation:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.31234556690911797"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_memory_utilisation:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.3127631449218736"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_memory_utilisation:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.5172830382282703"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_memory_utilisation:ratio",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.14789327391756046"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_network_receive_bytes_excluding_lo:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1326017.78"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "980223.11"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1011456.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "642210.4"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "342824.98"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_network_receive_drop_excluding_lo:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_receive_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_network_transmit_bytes_excluding_lo:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "1318571.8"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "901122.6"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "955001.2"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "410233.9"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_bytes_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "87356.71"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_network_transmit_drop_excluding_lo:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_network_transmit_drop_excluding_lo:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_num_cpu:sum{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_num_cpu:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "8.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_num_cpu:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "8.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_num_cpu:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "8.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_num_cpu:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "104.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_num_cpu:sum",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "4.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance:node_vmstat_pgmajfault:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance:node_vmstat_pgmajfault:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_vmstat_pgmajfault:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_vmstat_pgmajfault:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_vmstat_pgmajfault:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance:node_vmstat_pgmajfault:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "instance_device:node_disk_io_time_seconds:rate1m{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "nvme0n1",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.020577777777778767"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "nvme0n1",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.016422222222221686"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "nvme0n1",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.019777777777778737"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "nvme0n1",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.0005777777777742206"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "nvme0n1",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.00013333333333333838"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "dm-0",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.005144444444444692"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "dm-0",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.004105555555555421"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "dm-0",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.004944444444444684"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "dm-0",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "0.00014444444444355515"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "instance_device:node_disk_io_time_seconds:rate1m",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "dm-0",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "3.3333333333334595e-05"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "kubevirt_hco_system_health_status{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "node_filesystem_avail_bytes{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "417427009536.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "401220111872.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "399118336000.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "122401247232.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "/dev/nvme0n1p4",
+      "endpoint": "https",
+      "fstype": "xfs",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "452019339264.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16597988352.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16597988352.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16597988352.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16597988352.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_filesystem_avail_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "device": "tmpfs",
+      "endpoint": "https",
+      "fstype": "tmpfs",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "mountpoint": "/run",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16597988352.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "node_memory_MemAvailable_bytes{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "node_memory_MemAvailable_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "26773235587.163967"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemAvailable_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "23140133034.015743"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemAvailable_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "23126081193.687702"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemAvailable_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "48205349951.46502"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemAvailable_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "14286118701.189077"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "node_memory_MemTotal_bytes{cluster=\"spoke-1\"}": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "__name__": "node_memory_MemTotal_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-0",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "33650816341.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemTotal_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-1",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "33650816341.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemTotal_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "master-2.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-2",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "33650816342.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemTotal_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-0.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-3",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "99862556672.0"
+     ]
+    },
+    {
+     "metric": {
+      "__name__": "node_memory_MemTotal_bytes",
+      "cluster": "spoke-1",
+      "clusterID": "00000000-0000-4000-8000-000000000001",
+      "container": "kube-rbac-proxy",
+      "endpoint": "https",
+      "instance": "worker-1.spoke-1.example.com",
+      "job": "node-exporter",
+      "namespace": "openshift-monitoring",
+      "pod": "node-exporter-4",
+      "prometheus": "openshift-monitoring/k8s",
+      "receive": "true",
+      "service": "node-exporter"
+     },
+     "value": [
+      1796072497.43,
+      "16765644800.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "sum by (cluster) (cluster:capacity_cpu_cores:sum{cluster=\"spoke-1\"})": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "cluster": "spoke-1"
+     },
+     "value": [
+      1796072497.43,
+      "132.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ },
+ "sum by (cluster) (cluster:capacity_memory_bytes:sum{cluster=\"spoke-1\"})": {
+  "data": {
+   "result": [
+    {
+     "metric": {
+      "cluster": "spoke-1"
+     },
+     "value": [
+      1796072497.43,
+      "217580650496.0"
+     ]
+    }
+   ],
+   "resultType": "vector"
+  },
+  "status": "success"
+ }
+}

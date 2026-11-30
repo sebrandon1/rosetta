@@ -1,0 +1,107 @@
+# rosetta
+
+rosetta is a Go library. It turns O-RAN O2IMS performance measurement requests into PromQL against ACM Observability's Thanos, then turns the results back into O-RAN `PerformanceMeasurementRecord`s.
+
+It is a prototype of the **translation engine** from the O2IMS Performance API proposal (§5.8.4). It uses the mapping catalog from [openshift-kni/oran-o2ims#5313](https://github.com/openshift-kni/oran-o2ims/pull/5313) as-is.
+
+```text
+measure IDs + cluster scope
+        │
+        ▼
+ catalog ── overrides     PR #5313 catalog, plus our reviewed fixes
+        │
+        ▼
+ render                   fill ${scope}, ${sourceScope}, ${counterWindow}; one cluster per query
+        │
+        ▼
+ thanos                   instant query: raw resolution, no partial responses
+        │
+        ▼
+ validate                 the PR's resultHandling rules: dimensions, dedupe, ambiguity, unit range
+        │
+        ▼
+ project                  series identity → inventory resource → PerformanceMeasurementRecord
+```
+
+## Usage
+
+```go
+cat, _ := rosetta.NewDefaultCatalog() // PR #5313 catalog + overrides
+m, _ := cat.ByName(catalog.ClassNodeCluster, "clusterCpuCapacityCores")
+
+eng := &rosetta.Engine{
+	Catalog:  cat,
+	Querier:  &thanos.Client{BaseURL: thanosURL, HTTP: httpClient, Token: token},
+	Resolver: myInventory, // implements project.Resolver
+	Render:   render.Options{SourceBindings: render.LegacyCollectorBindings()},
+}
+res, err := eng.Evaluate(ctx, rosetta.Request{
+	JobID:         "job-1",
+	DefinitionIDs: []string{m.DefinitionID},
+	Clusters:      []scope.Cluster{{Name: "spoke-1"}},
+	At:            time.Now(),
+})
+// res.Records: O-RAN records
+// res.Rejections: why a measure produced nothing (DATA_UNAVAILABLE, AMBIGUOUS_SERIES, ...)
+// res.Diagnostics: non-fatal notes (deduplicated series, out-of-range values, ...)
+```
+
+There's no CLI here on purpose; a CLI can live in a separate repo that imports this library.
+
+## Packages
+
+| Package | Job |
+|---|---|
+| `catalog` | Loads the PR #5313 files, vendored unchanged under `catalog/data/` (see `SOURCE.md` for the commit). |
+| `overrides` | Our changes to the catalog, each with a reason and lab evidence, in `overrides.json`. |
+| `scope` | Builds escaped label matchers. An empty scope is an error, never an unbounded query. |
+| `render` | Fills in template variables. Refuses mappings whose source binding hasn't been verified, as the PR requires. |
+| `thanos` | `Querier` interface, an HTTP client, and a fixture replayer for tests. |
+| `validate` | Applies the PR's dimension policy and `resultHandling` rules to the query results. |
+| `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
+
+## Overrides on top of PR #5313
+
+| Mapping | Change | Why |
+|---|---|---|
+| `clusterCpuCapacityCores`, `clusterMemoryCapacityBytes` | `sum by (cluster)` | The source rule is split by node role. On the lab hub it returned 24 + 108 cores as two series, and without the sum the PR's own ambiguity rule rejects the mapping. |
+| 8 legacy kube-state-metrics names (e.g. `kube_node_status_capacity_pods`) | disabled | Removed in kube-state-metrics v2, and no series exist on the lab clusters. |
+
+Lab evidence: [CNF-30141 findings gist](https://gist.github.com/sebrandon1/de069b79d50d8901b270c045b0aee27f).
+
+## Choices worth reviewing
+
+- **Join on cluster name, not `clusterID`.** Series computed by hub rules don't carry `clusterID`. The `Resolver` looks clusters up by name.
+- **Dimensions follow the PR's policy.** 245 mappings use `PRESERVE_ALL_REMAINING_LABELS`, so per-pod or per-device series are separate dimensions, not duplicates. Only ACM forwarding labels are dropped (`receive`, `tenant_id`, `prometheus`, `clusterID`, `clusterType`).
+- **Equal duplicates are merged, conflicting ones are rejected.** The same series forwarded twice (with and without a `prometheus` label) collapses into one when the values match. If the values differ, the mapping is rejected (`AMBIGUOUS_SERIES`).
+- **Units aren't rewritten.** Percent and ratio are mixed in the catalog. rosetta flags percent values that look like ratios but doesn't convert them until the team picks a convention.
+- **Source bindings are explicit.** `LegacyCollectorBindings()` declares that the default allowlist channel needs no extra matchers under the legacy collector, which was verified on a live hub. The user-workload channel stays unresolved, so those 41 mappings are refused.
+
+## Catalog coverage today
+
+With legacy-collector bindings, the 308 mappings break down as:
+
+| Outcome | Count |
+|---|---:|
+| Render and run | 250 |
+| Refused: user-workload source binding not verified | 41 |
+| Refused: out of scope for this version (recording-rule provenance, BMC identity) | 9 |
+| Disabled by override | 8 |
+
+## Out of scope (for now)
+
+- Range reads with raw-sample provenance, presence guards and `query_range` grid projection (the rest of §5.8.4).
+- Subscriptions and reporting.
+- A real inventory resolver.
+- MCOA source bindings.
+- Any change to oran-o2ims.
+
+## Tests
+
+```sh
+go test -race ./...
+golangci-lint run ./...
+./hack/check-fixtures.sh
+```
+
+The tests run offline. `testdata/spoke-1.json` holds Thanos responses taken from a read-only lab capture, with cluster names, hostnames and IDs replaced. `testdata/tier0-records.golden.json` is the expected output for the 20 Tier-0 measures. Regenerate it with `go test . -update` and review the diff.

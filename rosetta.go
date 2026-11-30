@@ -1,0 +1,193 @@
+// Package rosetta translates O-RAN O2IMS performance measurement requests into
+// PromQL against ACM Observability's Thanos, and translates the results back
+// into O-RAN PerformanceMeasurementRecords.
+//
+// It implements the core loop of the oran-o2ims Performance API proposal,
+// section 5.8.4: resolve scope -> render each mapping -> query -> validate per
+// the catalog's resultHandling -> project each series to an inventory resource.
+package rosetta
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/sebrandon1/rosetta/catalog"
+	"github.com/sebrandon1/rosetta/overrides"
+	"github.com/sebrandon1/rosetta/project"
+	"github.com/sebrandon1/rosetta/render"
+	"github.com/sebrandon1/rosetta/scope"
+	"github.com/sebrandon1/rosetta/thanos"
+	"github.com/sebrandon1/rosetta/validate"
+)
+
+// Rejection codes. Each says why a mapping produced no records for a cluster.
+const (
+	CodeDataUnavailable   = "DATA_UNAVAILABLE"
+	CodeAmbiguousSeries   = "AMBIGUOUS_SERIES"
+	CodeDisabled          = "DISABLED"
+	CodeUnsupported       = "UNSUPPORTED"
+	CodeUnresolvedBinding = "UNRESOLVED_SOURCE_BINDING"
+	CodeEmptyScope        = "EMPTY_SCOPE"
+	CodeQueryFailed       = "QUERY_FAILED"
+	CodeUnknownDefinition = "UNKNOWN_DEFINITION"
+	CodeResolverFailed    = "RESOLVER_FAILED"
+	CodeNoSeriesResolved  = "NO_SERIES_RESOLVED"
+)
+
+// Engine evaluates measurement requests.
+type Engine struct {
+	Catalog  *catalog.Catalog
+	Querier  thanos.Querier
+	Resolver project.Resolver
+	Render   render.Options
+}
+
+// NewDefaultCatalog loads the vendored oran-o2ims#5313 catalog with rosetta's
+// overrides applied.
+func NewDefaultCatalog() (*catalog.Catalog, error) {
+	c, err := catalog.Load()
+	if err != nil {
+		return nil, err
+	}
+	ov, err := overrides.Default()
+	if err != nil {
+		return nil, err
+	}
+	if err := overrides.Apply(c, ov); err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// Request is one evaluation: which measures, over which clusters, at what time.
+type Request struct {
+	JobID         string
+	DefinitionIDs []string
+	Clusters      []scope.Cluster
+	At            time.Time
+}
+
+// Rejection says why a mapping yielded no records for one cluster.
+type Rejection struct {
+	DefinitionID string
+	Name         string
+	Cluster      string
+	Code         string
+	Detail       string
+}
+
+// Diagnostic is a non-fatal note about one mapping and cluster.
+type Diagnostic struct {
+	DefinitionID string
+	Name         string
+	Cluster      string
+	Code         string
+	Detail       string
+}
+
+// Result is the outcome of an evaluation.
+type Result struct {
+	Records     []project.Record
+	Rejections  []Rejection
+	Diagnostics []Diagnostic
+}
+
+// Evaluate runs req. Per-mapping problems become Rejections; only a
+// cancelled context returns an error. Each mapping is queried once per
+// cluster, never across clusters.
+func (e *Engine) Evaluate(ctx context.Context, req Request) (Result, error) {
+	var res Result
+	if len(req.Clusters) == 0 {
+		for _, id := range req.DefinitionIDs {
+			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"})
+		}
+		return res, nil
+	}
+	for _, id := range req.DefinitionIDs {
+		m, ok := e.Catalog.ByID(id)
+		if !ok {
+			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeUnknownDefinition})
+			continue
+		}
+		for _, c := range req.Clusters {
+			if err := ctx.Err(); err != nil {
+				return res, err
+			}
+			if err := e.evaluateOne(ctx, req, m, c, &res); err != nil {
+				return res, err
+			}
+		}
+	}
+	return res, nil
+}
+
+func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mapping, c scope.Cluster, res *Result) error {
+	reject := func(code, detail string) {
+		res.Rejections = append(res.Rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
+	}
+	note := func(code, detail string) {
+		res.Diagnostics = append(res.Diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
+	}
+
+	q, err := render.Render(m, c, e.Render)
+	if err != nil {
+		reject(renderCode(err), err.Error())
+		return nil
+	}
+	qr, err := e.Querier.Query(ctx, q, req.At)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return ctxErr
+		}
+		reject(CodeQueryFailed, err.Error())
+		return nil
+	}
+	for _, w := range qr.Warnings {
+		note("QUERY_WARNING", w)
+	}
+	if len(qr.Samples) == 0 {
+		reject(CodeDataUnavailable, "query returned no series")
+		return nil
+	}
+	series, diags, err := validate.Normalize(m, e.Catalog.Unit(m), qr.Samples)
+	for _, d := range diags {
+		note(d.Code, d.Message)
+	}
+	if err != nil {
+		reject(CodeAmbiguousSeries, err.Error())
+		return nil
+	}
+	if len(series) == 0 {
+		reject(CodeDataUnavailable, "no valid series after validation")
+		return nil
+	}
+	recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
+	if err != nil {
+		reject(CodeResolverFailed, err.Error())
+		return nil
+	}
+	for _, u := range unresolved {
+		note("UNRESOLVED_IDENTITY", fmt.Sprint(u.Identity))
+	}
+	if len(recs) == 0 {
+		reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
+		return nil
+	}
+	res.Records = append(res.Records, recs...)
+	return nil
+}
+
+func renderCode(err error) string {
+	switch {
+	case errors.Is(err, render.ErrDisabled):
+		return CodeDisabled
+	case errors.Is(err, render.ErrUnresolvedSourceBinding):
+		return CodeUnresolvedBinding
+	case errors.Is(err, scope.ErrEmptyScope):
+		return CodeEmptyScope
+	default:
+		return CodeUnsupported
+	}
+}

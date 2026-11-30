@@ -1,0 +1,42 @@
+package thanos
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+)
+
+// ErrNoFixture means the fixture set has no response for the query.
+var ErrNoFixture = errors.New("no fixture for query")
+
+// Fixture replays canned API responses keyed by the exact PromQL string.
+// It ignores the evaluation time.
+type Fixture map[string]json.RawMessage
+
+// LoadFixture reads a JSON object mapping PromQL to an API response body.
+func LoadFixture(path string) (Fixture, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var f Fixture
+	if err := json.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("parse fixture %s: %w", path, err)
+	}
+	return f, nil
+}
+
+// Query implements Querier.
+func (f Fixture) Query(ctx context.Context, promql string, _ time.Time) (Result, error) {
+	if err := ctx.Err(); err != nil {
+		return Result{}, err
+	}
+	body, ok := f[promql]
+	if !ok {
+		return Result{}, fmt.Errorf("%w: %s", ErrNoFixture, promql)
+	}
+	return Parse(body)
+}
