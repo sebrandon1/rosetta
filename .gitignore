@@ -1,3 +1,4 @@
-*.test
 *.out
+*.test
+coverage.out
 coverage*

@@ -7,12 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
-	"net/url"
 	"strconv"
-	"strings"
 	"time"
+
+	"github.com/sebrandon1/go-toolbox/httpx"
+	"github.com/sebrandon1/go-toolbox/retry"
 )
 
 // Sample is one series from an instant-vector result.
@@ -37,49 +37,59 @@ type Querier interface {
 type Client struct {
 	// BaseURL is the query API root, e.g. https://thanos-querier:9091.
 	BaseURL string
-	// HTTP is the client to use; it should carry the TLS config. Nil means http.DefaultClient.
+	// HTTP carries the TLS config and timeouts. Nil means a default httpx client.
 	HTTP *http.Client
 	// Token, when set, is sent as a bearer token.
 	Token string
+	// MaxResponseBytes caps the response body. Zero means httpx.DefaultMaxResponseBytes.
+	MaxResponseBytes int64
+	// Retry tunes retries of transient failures (429, 5xx, transport errors).
+	Retry []retry.HTTPOption
+}
+
+// NewClient builds a Client whose HTTP client comes from httpx.NewHTTPClient.
+func NewClient(baseURL, token string, opts httpx.Options) *Client { //nolint:gocritic // copied once at construction
+	return &Client{BaseURL: baseURL, Token: token, HTTP: httpx.NewHTTPClient(opts)}
 }
 
 // Query implements Querier. It asks Thanos for raw (non-downsampled) data and
 // to fail rather than return a partial response, so a missing store can't
-// silently drop series.
+// silently drop series. Transient failures are retried.
 func (c *Client) Query(ctx context.Context, promql string, at time.Time) (Result, error) {
-	params := url.Values{
-		"query":                 {promql},
-		"time":                  {strconv.FormatFloat(float64(at.UnixMilli())/1000, 'f', 3, 64)},
-		"partial_response":      {"false"},
-		"max_source_resolution": {"0s"},
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.BaseURL, "/")+"/api/v1/query",
-		strings.NewReader(params.Encode()))
+	req, err := httpx.NewRequest(ctx, http.MethodGet, httpx.JoinPath(c.BaseURL, "api", "v1", "query"))
 	if err != nil {
 		return Result{}, err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	httpx.AddQueryParams(req, map[string]string{
+		"query":                 promql,
+		"time":                  strconv.FormatFloat(float64(at.UnixMilli())/1000, 'f', 3, 64),
+		"partial_response":      "false",
+		"max_source_resolution": "0s",
+	})
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
 	hc := c.HTTP
 	if hc == nil {
-		hc = http.DefaultClient
+		hc = httpx.NewHTTPClient(httpx.Options{})
 	}
-	resp, err := hc.Do(req)
+	resp, err := retry.Do(ctx, hc, req, c.Retry...)
 	if err != nil {
 		return Result{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+	body, err := httpx.ReadLimited(resp.Body, c.MaxResponseBytes)
 	if err != nil {
 		return Result{}, err
 	}
-	res, err := Parse(body)
-	if err != nil && resp.StatusCode != http.StatusOK {
-		return Result{}, fmt.Errorf("thanos HTTP %d: %w", resp.StatusCode, err)
+	if resp.StatusCode == http.StatusOK {
+		return Parse(body)
 	}
-	return res, err
+	// Prometheus returns a JSON error body for bad queries; prefer its message.
+	if _, perr := Parse(body); errors.Is(perr, ErrQuery) {
+		return Result{}, fmt.Errorf("thanos HTTP %d: %w", resp.StatusCode, perr)
+	}
+	return Result{}, httpx.CheckStatus(resp, body)
 }
 
 // ErrQuery is returned when the API reports an error status.

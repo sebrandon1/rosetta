@@ -235,3 +235,8 @@ func golden(t *testing.T, path string, v any) {
 		t.Errorf("%s differs; run go test -update and review the diff", path)
 	}
 }
+
+func nan() float64 {
+	zero := 0.0
+	return zero / zero
+}

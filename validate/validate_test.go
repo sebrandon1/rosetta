@@ -121,3 +121,14 @@ func TestNormalizeUnknownUnitSkipsRange(t *testing.T) {
 		t.Fatalf("got %+v diags %v err %v", got, diags, err)
 	}
 }
+
+func TestNormalizeDeclaredDimensionMissingOnSeries(t *testing.T) {
+	m := &catalog.Mapping{IdentityLabels: []string{"cluster", "instance"}, DimensionLabels: []string{"device", "mountpoint"}}
+	got, _, err := Normalize(m, "bytes", []thanos.Sample{sample(1, "cluster", "c", "instance", "n1", "device", "sda")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got[0].Dimensions["mountpoint"]; ok || got[0].Dimensions["device"] != "sda" {
+		t.Errorf("dimensions = %v", got[0].Dimensions)
+	}
+}

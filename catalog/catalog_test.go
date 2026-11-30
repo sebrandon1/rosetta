@@ -52,3 +52,27 @@ func TestLoadFSRejectsDuplicateMapping(t *testing.T) {
 		t.Fatal("expected duplicate error")
 	}
 }
+
+func TestUnitOrEmpty(t *testing.T) {
+	u := "bytes"
+	if got := (Definition{Unit: &u}).UnitOrEmpty(); got != "bytes" {
+		t.Errorf("got %q", got)
+	}
+	if got := (Definition{}).UnitOrEmpty(); got != "" {
+		t.Errorf("nil unit: got %q", got)
+	}
+}
+
+func TestLoadFSMissingAndInvalidFiles(t *testing.T) {
+	if _, err := LoadFS(fstest.MapFS{}); err == nil {
+		t.Error("expected error for missing files")
+	}
+	bad := fstest.MapFS{"prometheus-mappings.json": {Data: []byte(`{`)}}
+	if _, err := LoadFS(bad); err == nil {
+		t.Error("expected error for invalid JSON")
+	}
+	noDefs := fstest.MapFS{"prometheus-mappings.json": {Data: []byte(`{"mappings":[]}`)}}
+	if _, err := LoadFS(noDefs); err == nil {
+		t.Error("expected error for missing definition files")
+	}
+}
