@@ -46,3 +46,34 @@ func TestProjectResolverError(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+// A converted series carries its unit in the record's dimensions, and the
+// input dimensions map is left alone.
+func TestProjectAddsReportedUnit(t *testing.T) {
+	m := &catalog.Mapping{DefinitionID: "def-1", Class: catalog.ClassKubernetesNode}
+	res := StaticResolver{Key(catalog.ClassKubernetesNode, "spoke-1", "n1"): {ID: "node-1"}}
+	dims := map[string]string{"device": "sda"}
+	series := []validate.Series{{
+		Identity:     map[string]string{"cluster": "spoke-1", "instance": "n1"},
+		Dimensions:   dims,
+		Value:        0.42,
+		Timestamp:    time.Unix(10, 0).UTC(),
+		ReportedUnit: "ratio",
+	}}
+	recs, _, err := Project(context.Background(), res, "job-1", m, series)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recs) != 1 {
+		t.Fatalf("records = %d", len(recs))
+	}
+	if got := recs[0].MeasurementDimensions["unit"]; got != "ratio" {
+		t.Errorf("unit = %q, want ratio", got)
+	}
+	if got := recs[0].MeasurementDimensions["device"]; got != "sda" {
+		t.Errorf("device = %q, want sda", got)
+	}
+	if _, mutated := dims["unit"]; mutated {
+		t.Error("input dimensions map was mutated")
+	}
+}

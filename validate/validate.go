@@ -33,6 +33,10 @@ type Series struct {
 	Timestamp  time.Time
 	// Suspect is set when the value is outside the plausible range for its unit.
 	Suspect bool
+	// ReportedUnit is the unit the value is known to be in: the conversion
+	// target, or the source unit when a percent series turns out to hold
+	// ratios. It is empty when the unit was not asserted.
+	ReportedUnit string
 }
 
 // Diagnostic records a series that was dropped or adjusted, or a warning.
@@ -48,7 +52,27 @@ const (
 	DiagDeduplicated   = "DEDUPLICATED_EQUIVALENT_SERIES"
 	DiagOutOfRange     = "VALUE_OUT_OF_UNIT_RANGE"
 	DiagPercentAsRatio = "PERCENT_LOOKS_LIKE_RATIO"
+	DiagUnitConverted  = "UNIT_CONVERTED"
 )
+
+// Convention says how percent and ratio values are reported.
+type Convention string
+
+const (
+	// ConventionKeep reports values as the source supplies them.
+	ConventionKeep Convention = ""
+	// ConventionPercentToRatio divides percent values by 100.
+	ConventionPercentToRatio Convention = "percent-to-ratio"
+	// ConventionRatioToPercent multiplies ratio values by 100.
+	ConventionRatioToPercent Convention = "ratio-to-percent"
+)
+
+// Options controls normalization.
+type Options struct {
+	// Convention converts percent or ratio values to one convention. The zero
+	// value keeps the source unit.
+	Convention Convention
+}
 
 type bounds struct{ lo, hi float64 }
 
@@ -64,8 +88,15 @@ var nonNegativeUnits = []string{
 	"requests/s", "segments/s", "seconds/s", "microseconds", "milliseconds",
 }
 
-// Normalize validates samples for mapping m with measurement unit unit.
+// Normalize validates samples for mapping m with measurement unit unit. It is
+// NormalizeWith with the default options.
 func Normalize(m *catalog.Mapping, unit string, samples []thanos.Sample) ([]Series, []Diagnostic, error) {
+	return NormalizeWith(m, unit, samples, Options{})
+}
+
+// NormalizeWith validates samples for mapping m with measurement unit unit,
+// applying the unit convention in opts.
+func NormalizeWith(m *catalog.Mapping, unit string, samples []thanos.Sample, opts Options) ([]Series, []Diagnostic, error) {
 	var diags []Diagnostic
 	groups := map[string][]Series{}
 	var order []string
@@ -101,8 +132,47 @@ func Normalize(m *catalog.Mapping, unit string, samples []thanos.Sample) ([]Seri
 		out = append(out, slices.MaxFunc(g, func(a, b Series) int { return a.Timestamp.Compare(b.Timestamp) }))
 	}
 
+	out, unit, convDiags := applyConvention(unit, out, opts.Convention)
+	diags = append(diags, convDiags...)
 	diags = append(diags, checkRange(unit, out)...)
 	return out, diags, nil
+}
+
+// applyConvention rewrites percent or ratio values into the requested
+// convention and returns the unit they are now expressed in.
+func applyConvention(unit string, series []Series, conv Convention) ([]Series, string, []Diagnostic) {
+	if len(series) == 0 || conv == ConventionKeep {
+		return series, unit, nil
+	}
+	switch {
+	case conv == ConventionPercentToRatio && unit == "percent":
+		// A percent series whose values are all at most 1 is already a ratio;
+		// dividing it again would be wrong.
+		maxV := math.Inf(-1)
+		for _, s := range series {
+			maxV = max(maxV, s.Value)
+		}
+		if maxV <= 1 {
+			// The series is already a ratio. Dividing it again would be
+			// wrong, so report it as what it is.
+			for i := range series {
+				series[i].ReportedUnit = "ratio"
+			}
+			return series, "ratio", []Diagnostic{{DiagPercentAsRatio, fmt.Sprintf("all values <= 1 (max %g); reported as ratio", maxV)}}
+		}
+		for i := range series {
+			series[i].Value /= 100
+			series[i].ReportedUnit = "ratio"
+		}
+		return series, "ratio", []Diagnostic{{DiagUnitConverted, "percent converted to ratio"}}
+	case conv == ConventionRatioToPercent && unit == "ratio":
+		for i := range series {
+			series[i].Value *= 100
+			series[i].ReportedUnit = "percent"
+		}
+		return series, "percent", []Diagnostic{{DiagUnitConverted, "ratio converted to percent"}}
+	}
+	return series, unit, nil
 }
 
 func checkRange(unit string, series []Series) []Diagnostic {

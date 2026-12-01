@@ -52,6 +52,9 @@ type Engine struct {
 	Querier  thanos.Querier
 	Resolver project.Resolver
 	Render   render.Options
+	// Units controls how percent and ratio values are reported. The zero value
+	// keeps the source unit.
+	Units validate.Options
 }
 
 // NewDefaultCatalog loads the vendored oran-o2ims#5313 catalog with rosetta's
@@ -155,7 +158,7 @@ func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mappin
 		reject(CodeDataUnavailable, "query returned no series")
 		return nil
 	}
-	series, diags, err := validate.Normalize(m, e.Catalog.Unit(m), qr.Samples)
+	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), qr.Samples, e.Units)
 	for _, d := range diags {
 		note(Code(d.Code), d.Message)
 	}

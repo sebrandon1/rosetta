@@ -76,7 +76,7 @@ Lab evidence: [CNF-30141 findings gist](https://gist.github.com/sebrandon1/de069
 - **Join on cluster name, not `clusterID`.** Series computed by hub rules don't carry `clusterID`. The `Resolver` looks clusters up by name.
 - **Dimensions follow the PR's policy.** 245 mappings use `PRESERVE_ALL_REMAINING_LABELS`, so per-pod or per-device series are separate dimensions, not duplicates. Only ACM forwarding labels are dropped (`receive`, `tenant_id`, `prometheus`, `clusterID`, `clusterType`).
 - **Equal duplicates are merged, conflicting ones are rejected.** The same series forwarded twice (with and without a `prometheus` label) collapses into one when the values match. If the values differ, the mapping is rejected (`AMBIGUOUS_SERIES`).
-- **Units aren't rewritten.** Percent and ratio are mixed in the catalog. rosetta flags percent values that look like ratios but doesn't convert them until the team picks a convention.
+- **Units convert only on request.** Percent and ratio are mixed in the catalog. By default rosetta reports values as the source supplies them and flags percent values that look like ratios. Set `Engine.Units` to convert percent to ratio (or the reverse); converted records carry the resulting unit in `measurementDimensions["unit"]`.
 - **Source bindings are explicit.** `LegacyCollectorBindings()` declares that the default allowlist channel needs no extra matchers under the legacy collector, which was verified on a live hub. The user-workload channel stays unresolved, so those 41 mappings are refused.
 
 ## Catalog coverage today
