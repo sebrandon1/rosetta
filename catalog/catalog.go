@@ -55,11 +55,9 @@ type Mapping struct {
 	IdentityLabels           []string                `json:"resourceIdentityLabels"`
 	DimensionLabels          []string                `json:"measurementDimensionLabels"`
 	DimensionPolicy          *DimensionPolicy        `json:"measurementDimensionPolicy,omitempty"`
-	Availability             string                  `json:"availability"`
 	FixedMatchers            map[string]string       `json:"fixedMatchers,omitempty"`
 	SourceScopeRequirement   *SourceScopeRequirement `json:"sourceScopeRequirement,omitempty"`
 	QueryScopeRequirement    string                  `json:"queryScopeRequirement,omitempty"`
-	HostingRequirement       json.RawMessage         `json:"hostingRequirement,omitempty"`
 	RecordingRuleRequirement json.RawMessage         `json:"recordingRuleRequirement,omitempty"`
 
 	// Fields below are set by overrides, never by the source catalog.
@@ -79,18 +77,13 @@ type DimensionPolicy struct {
 // SourceScopeRequirement says the mapping needs verified source matchers for a channel.
 type SourceScopeRequirement struct {
 	Channel string `json:"channel"`
-	Status  string `json:"status"`
 }
 
-// Definition is one O-RAN performance measure definition.
+// Definition is one O-RAN performance measure definition. Only the ID and unit
+// are acted on; the rest stay in the source file, as with Mapping.
 type Definition struct {
-	ID               string  `json:"performanceMeasureDefinitionId"`
-	MeasureID        int64   `json:"performanceMeasureId"`
-	Name             string  `json:"measurementName"`
-	CollectionMethod *string `json:"collectionMethod"`
-	Unit             *string `json:"measurementUnit"`
-	Class            string  `json:"measureObjectClass"`
-	Description      string  `json:"description"`
+	ID   string  `json:"performanceMeasureDefinitionId"`
+	Unit *string `json:"measurementUnit"`
 }
 
 // UnitOrEmpty returns the unit, or "" when the definition has none.

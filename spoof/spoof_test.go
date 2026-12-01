@@ -8,6 +8,7 @@ import (
 	"github.com/sebrandon1/rosetta/catalog"
 	"github.com/sebrandon1/rosetta/render"
 	"github.com/sebrandon1/rosetta/scope"
+	"github.com/sebrandon1/rosetta/thanos"
 )
 
 func TestFixtureRequiresNodes(t *testing.T) {
@@ -86,6 +87,45 @@ func TestDimensionSets(t *testing.T) {
 	}
 	if got := dimensionSets(&catalog.Mapping{}, 0); len(got) != 1 || got[0] != nil {
 		t.Errorf("no-dimension sets = %v", got)
+	}
+}
+
+// An aggregated mapping (sumBy override) answers with only its identity
+// labels, so the spoofed fixture looks like Thanos's sum-by output.
+func TestFixtureAggregatedMapping(t *testing.T) {
+	m := &catalog.Mapping{
+		DefinitionID:   "d1",
+		Name:           "aggregated",
+		Class:          catalog.ClassNodeCluster,
+		PromQL:         "up",
+		IdentityLabels: []string{"cluster"},
+		SumBy:          []string{"cluster"},
+	}
+	c := &catalog.Catalog{
+		Mappings:    []*catalog.Mapping{m},
+		Definitions: map[string]catalog.Definition{"d1": {ID: "d1"}},
+	}
+	fx, err := Fixture(c, scope.Cluster{Name: "c"}, []string{"n"}, render.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q, err := render.Render(m, scope.Cluster{Name: "c"}, render.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := thanos.Parse(fx[q])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Samples) != 1 || len(res.Samples[0].Labels) != 1 || res.Samples[0].Labels["cluster"] != "c" {
+		t.Fatalf("samples = %+v, want one series labelled only by cluster", res.Samples)
+	}
+}
+
+// A mapping without sourceMetrics falls back to its measurement name.
+func TestMetricNameFallback(t *testing.T) {
+	if got := metricName(&catalog.Mapping{Name: "cpuUtilization"}); got != "cpuUtilization" {
+		t.Errorf("metricName = %q, want the measurement name", got)
 	}
 }
 

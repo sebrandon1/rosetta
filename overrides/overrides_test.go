@@ -60,6 +60,15 @@ func TestApplyRejectsUnknownMapping(t *testing.T) {
 	}
 }
 
+// Apply validates its input even when the caller built the list in code
+// instead of going through Parse.
+func TestApplyRejectsInvalidOverride(t *testing.T) {
+	err := Apply(loaded(t), []Override{{Class: "NodeCluster", Name: "clusterCpuUtilization", Disable: "x"}})
+	if err == nil {
+		t.Fatal("expected an error for an override with no evidence")
+	}
+}
+
 func TestApplyRejectsNonIdentitySumBy(t *testing.T) {
 	err := Apply(loaded(t), []Override{{Class: "NodeCluster", Name: "clusterCpuCapacityCores", SumBy: []string{"node"}, Reason: "r", Evidence: "e"}})
 	if err == nil {

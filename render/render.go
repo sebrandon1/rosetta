@@ -98,18 +98,7 @@ func PresenceGuard(q string, window time.Duration) string {
 	if window <= 0 {
 		window = DefaultForwardInterval
 	}
-	return fmt.Sprintf("count_over_time((%s)[%s:]) > 0", q, promDuration(window))
-}
-
-// promDuration renders a duration the way PromQL wants it.
-func promDuration(d time.Duration) string {
-	if d%time.Minute == 0 && d >= time.Minute {
-		return fmt.Sprintf("%dm", int(d/time.Minute))
-	}
-	if d%time.Second == 0 && d >= time.Second {
-		return fmt.Sprintf("%ds", int(d/time.Second))
-	}
-	return fmt.Sprintf("%dms", d.Milliseconds())
+	return fmt.Sprintf("count_over_time((%s)[%s:]) > 0", q, Duration(window))
 }
 
 // Render returns the PromQL for mapping m scoped to cluster c.
@@ -161,13 +150,14 @@ func renderBinding(b SourceBinding) string {
 }
 
 // Duration formats d as a PromQL duration, using the largest whole unit.
+// Non-positive durations have no whole unit, so they render as milliseconds.
 func Duration(d time.Duration) string {
 	switch {
-	case d%time.Hour == 0:
+	case d >= time.Hour && d%time.Hour == 0:
 		return fmt.Sprintf("%dh", d/time.Hour)
-	case d%time.Minute == 0:
+	case d >= time.Minute && d%time.Minute == 0:
 		return fmt.Sprintf("%dm", d/time.Minute)
-	case d%time.Second == 0:
+	case d >= time.Second && d%time.Second == 0:
 		return fmt.Sprintf("%ds", d/time.Second)
 	default:
 		return fmt.Sprintf("%dms", d/time.Millisecond)

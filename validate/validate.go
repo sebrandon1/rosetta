@@ -148,11 +148,7 @@ func applyConvention(unit string, series []Series, conv Convention) ([]Series, s
 	case conv == ConventionPercentToRatio && unit == "percent":
 		// A percent series whose values are all at most 1 is already a ratio;
 		// dividing it again would be wrong.
-		maxV := math.Inf(-1)
-		for _, s := range series {
-			maxV = max(maxV, s.Value)
-		}
-		if maxV <= 1 {
+		if maxV := maxValue(series); maxV <= 1 {
 			// The series is already a ratio. Dividing it again would be
 			// wrong, so report it as what it is.
 			for i := range series {
@@ -184,11 +180,9 @@ func checkRange(unit string, series []Series) []Diagnostic {
 		return nil
 	}
 	var diags []Diagnostic
-	maxV := math.Inf(-1)
+	maxV := maxValue(series)
 	for i := range series {
-		v := series[i].Value
-		maxV = max(maxV, v)
-		if v < b.lo || v > b.hi {
+		if v := series[i].Value; v < b.lo || v > b.hi {
 			series[i].Suspect = true
 			diags = append(diags, Diagnostic{DiagOutOfRange, fmt.Sprintf("%g outside %s range for %s", v, unit, labelString(series[i].Identity))})
 		}
@@ -197,6 +191,15 @@ func checkRange(unit string, series []Series) []Diagnostic {
 		diags = append(diags, Diagnostic{DiagPercentAsRatio, fmt.Sprintf("all values <= 1 (max %g) for a percent unit", maxV)})
 	}
 	return diags
+}
+
+// maxValue returns the largest value in series, or -Inf when it is empty.
+func maxValue(series []Series) float64 {
+	maxV := math.Inf(-1)
+	for _, s := range series {
+		maxV = max(maxV, s.Value)
+	}
+	return maxV
 }
 
 func identity(m *catalog.Mapping, labels map[string]string) (map[string]string, []string) {
