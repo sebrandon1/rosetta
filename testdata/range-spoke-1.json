@@ -1,0 +1,68 @@
+{
+  "cluster:node_cpu:ratio{cluster=\"spoke-1\"}": {
+    "data": {
+      "result": [
+        {
+          "metric": {
+            "cluster": "spoke-1"
+          },
+          "values": [
+            [
+              1796072400,
+              "0.5"
+            ],
+            [
+              1796072460,
+              "0.5"
+            ],
+            [
+              1796072520,
+              "0.5"
+            ],
+            [
+              1796072580,
+              "0.5"
+            ],
+            [
+              1796072640,
+              "0.5"
+            ]
+          ]
+        }
+      ],
+      "resultType": "matrix"
+    },
+    "status": "success"
+  },
+  "cluster:node_cpu:ratio{cluster=\"spoke-2\"}": {
+    "data": {
+      "result": [
+        {
+          "metric": {
+            "cluster": "spoke-2"
+          },
+          "values": [
+            [
+              1796072400,
+              "0.5"
+            ],
+            [
+              1796072460,
+              "0.5"
+            ],
+            [
+              1796072580,
+              "0.5"
+            ],
+            [
+              1796072640,
+              "0.5"
+            ]
+          ]
+        }
+      ],
+      "resultType": "matrix"
+    },
+    "status": "success"
+  }
+}

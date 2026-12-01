@@ -36,6 +36,18 @@ type Querier interface {
 	Query(ctx context.Context, promql string, at time.Time) (Result, error)
 }
 
+// RangeQuerier runs a query over an interval. Clients that implement it can
+// serve range reads; a Querier that does not is rejected by the engine.
+type RangeQuerier interface {
+	QueryRange(ctx context.Context, promql string, start, end time.Time, step time.Duration) ([]Matrix, error)
+}
+
+// Matrix is one series from a range query.
+type Matrix struct {
+	Labels map[string]string
+	Points []Sample
+}
+
 // Client queries the /api/v1/query endpoint over HTTP.
 type Client struct {
 	// BaseURL is the query API root, e.g. https://thanos-querier:9091.
@@ -59,16 +71,42 @@ func NewClient(baseURL, token string, opts httpx.Options) *Client { //nolint:goc
 // to fail rather than return a partial response, so a missing store can't
 // silently drop series. Transient failures are retried.
 func (c *Client) Query(ctx context.Context, promql string, at time.Time) (Result, error) {
-	req, err := httpx.NewRequest(ctx, http.MethodGet, httpx.JoinPath(c.BaseURL, "api", "v1", "query"))
-	if err != nil {
-		return Result{}, err
-	}
-	httpx.AddQueryParams(req, map[string]string{
+	body, err := c.get(ctx, "query", map[string]string{
 		"query":                 promql,
-		"time":                  strconv.FormatFloat(float64(at.UnixMilli())/1000, 'f', 3, 64),
+		"time":                  formatTime(at),
 		"partial_response":      "false",
 		"max_source_resolution": "0s",
 	})
+	if err != nil {
+		return Result{}, err
+	}
+	return Parse(body)
+}
+
+// QueryRange implements RangeQuerier against the /api/v1/query_range endpoint.
+func (c *Client) QueryRange(ctx context.Context, promql string, start, end time.Time, step time.Duration) ([]Matrix, error) {
+	body, err := c.get(ctx, "query_range", map[string]string{
+		"query":                 promql,
+		"start":                 formatTime(start),
+		"end":                   formatTime(end),
+		"step":                  strconv.FormatFloat(step.Seconds(), 'f', 3, 64),
+		"partial_response":      "false",
+		"max_source_resolution": "0s",
+	})
+	if err != nil {
+		return nil, err
+	}
+	m, _, err := ParseRange(body)
+	return m, err
+}
+
+// get runs one API request and returns the response body on a 200.
+func (c *Client) get(ctx context.Context, endpoint string, params map[string]string) ([]byte, error) {
+	req, err := httpx.NewRequest(ctx, http.MethodGet, httpx.JoinPath(c.BaseURL, "api", "v1", endpoint))
+	if err != nil {
+		return nil, err
+	}
+	httpx.AddQueryParams(req, params)
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
@@ -78,21 +116,26 @@ func (c *Client) Query(ctx context.Context, promql string, at time.Time) (Result
 	}
 	resp, err := retry.Do(ctx, hc, req, retryOptions(c.Retry)...)
 	if err != nil {
-		return Result{}, err
+		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := httpx.ReadLimited(resp.Body, c.MaxResponseBytes)
 	if err != nil {
-		return Result{}, err
+		return nil, err
 	}
 	if resp.StatusCode == http.StatusOK {
-		return Parse(body)
+		return body, nil
 	}
 	// Prometheus returns a JSON error body for bad queries; prefer its message.
 	if _, perr := Parse(body); errors.Is(perr, ErrQuery) {
-		return Result{}, fmt.Errorf("thanos HTTP %d: %w", resp.StatusCode, perr)
+		return nil, fmt.Errorf("thanos HTTP %d: %w", resp.StatusCode, perr)
 	}
-	return Result{}, httpx.CheckStatus(resp, body)
+	return nil, httpx.CheckStatus(resp, body)
+}
+
+// formatTime renders a timestamp as Prometheus API seconds with milliseconds.
+func formatTime(t time.Time) string {
+	return strconv.FormatFloat(float64(t.UnixMilli())/1000, 'f', 3, 64)
 }
 
 // ErrQuery is returned when the API reports an error status.
@@ -121,6 +164,38 @@ type apiResponse struct {
 	} `json:"data"`
 }
 
+// matrixResponse is a range query response.
+type matrixResponse struct {
+	Status    string   `json:"status"`
+	ErrorType string   `json:"errorType"`
+	Error     string   `json:"error"`
+	Warnings  []string `json:"warnings"`
+	Data      struct {
+		ResultType string `json:"resultType"`
+		Result     []struct {
+			Metric map[string]string `json:"metric"`
+			Values [][2]any          `json:"values"`
+		} `json:"result"`
+	} `json:"data"`
+}
+
+// decodePoint turns one [timestamp, "value"] pair into a Sample.
+func decodePoint(labels map[string]string, pair [2]any) (Sample, error) {
+	ts, ok := pair[0].(float64)
+	if !ok {
+		return Sample{}, fmt.Errorf("decode response: bad timestamp %v", pair[0])
+	}
+	vs, ok := pair[1].(string)
+	if !ok {
+		return Sample{}, fmt.Errorf("decode response: bad value %v", pair[1])
+	}
+	v, err := strconv.ParseFloat(vs, 64)
+	if err != nil {
+		return Sample{}, fmt.Errorf("decode response: %w", err)
+	}
+	return Sample{Labels: labels, Value: v, Timestamp: time.UnixMilli(int64(ts * 1000)).UTC()}, nil
+}
+
 // Parse decodes a Prometheus HTTP API instant query response body.
 func Parse(body []byte) (Result, error) {
 	var r apiResponse
@@ -135,23 +210,40 @@ func Parse(body []byte) (Result, error) {
 	}
 	out := Result{Warnings: r.Warnings, Samples: make([]Sample, 0, len(r.Data.Result))}
 	for _, s := range r.Data.Result {
-		ts, ok := s.Value[0].(float64)
-		if !ok {
-			return Result{}, fmt.Errorf("decode response: bad timestamp %v", s.Value[0])
-		}
-		vs, ok := s.Value[1].(string)
-		if !ok {
-			return Result{}, fmt.Errorf("decode response: bad value %v", s.Value[1])
-		}
-		v, err := strconv.ParseFloat(vs, 64)
+		sample, err := decodePoint(s.Metric, s.Value)
 		if err != nil {
-			return Result{}, fmt.Errorf("decode response: %w", err)
+			return Result{}, err
 		}
-		out.Samples = append(out.Samples, Sample{
-			Labels:    s.Metric,
-			Value:     v,
-			Timestamp: time.UnixMilli(int64(ts * 1000)).UTC(),
-		})
+		out.Samples = append(out.Samples, sample)
 	}
 	return out, nil
+}
+
+// ParseRange decodes a Prometheus HTTP API range query response body. The
+// warnings are returned alongside the series because a matrix response has no
+// other place to carry them.
+func ParseRange(body []byte) ([]Matrix, []string, error) {
+	var r matrixResponse
+	if err := json.Unmarshal(body, &r); err != nil {
+		return nil, nil, fmt.Errorf("decode response: %w", err)
+	}
+	if r.Status != "success" {
+		return nil, nil, fmt.Errorf("%w: %s: %s", ErrQuery, r.ErrorType, r.Error)
+	}
+	if r.Data.ResultType != "matrix" {
+		return nil, nil, fmt.Errorf("%w: result type %q, want matrix", ErrQuery, r.Data.ResultType)
+	}
+	out := make([]Matrix, 0, len(r.Data.Result))
+	for _, s := range r.Data.Result {
+		m := Matrix{Labels: s.Metric, Points: make([]Sample, 0, len(s.Values))}
+		for _, pair := range s.Values {
+			sample, err := decodePoint(s.Metric, pair)
+			if err != nil {
+				return nil, nil, err
+			}
+			m.Points = append(m.Points, sample)
+		}
+		out = append(out, m)
+	}
+	return out, r.Warnings, nil
 }

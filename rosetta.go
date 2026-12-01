@@ -101,6 +101,31 @@ type Request struct {
 	DefinitionIDs []string
 	Clusters      []scope.Cluster
 	At            time.Time
+	// Range turns the request into a range read: one record per series per
+	// grid step instead of a single instant. It requires a RangeQuerier.
+	Range *Range
+}
+
+// Range is a reporting interval.
+type Range struct {
+	Start time.Time
+	End   time.Time
+	Step  time.Duration
+}
+
+// grid returns the evaluation timestamps, Start through End inclusive.
+func (r Range) grid() ([]time.Time, error) {
+	if r.Step <= 0 {
+		return nil, errors.New("rosetta: range step must be positive")
+	}
+	if r.End.Before(r.Start) {
+		return nil, errors.New("rosetta: range end is before start")
+	}
+	var out []time.Time
+	for t := r.Start; !t.After(r.End); t = t.Add(r.Step) {
+		out = append(out, t)
+	}
+	return out, nil
 }
 
 // Rejection says why a mapping yielded no records for one cluster.
@@ -129,6 +154,9 @@ type Result struct {
 func (e *Engine) Evaluate(ctx context.Context, req Request) (Result, error) {
 	if err := e.validate(); err != nil {
 		return Result{}, err
+	}
+	if req.Range != nil {
+		return e.evaluateRange(ctx, req)
 	}
 	var res Result
 	if len(req.Clusters) == 0 {
@@ -271,6 +299,132 @@ func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mappin
 	}
 	o.records = recs
 	return o, nil
+}
+
+// evaluateRange serves req as a range read over req.Range. Range reads run in
+// request order; Concurrency bounds only the instant path.
+func (e *Engine) evaluateRange(ctx context.Context, req Request) (Result, error) {
+	var res Result
+	grid, err := req.Range.grid()
+	if err != nil {
+		return Result{}, err
+	}
+	rq, ok := e.Querier.(thanos.RangeQuerier)
+	if !ok {
+		for _, id := range req.DefinitionIDs {
+			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeUnsupported, Detail: "querier does not support range reads"})
+		}
+		return res, nil
+	}
+	if len(req.Clusters) == 0 {
+		for _, id := range req.DefinitionIDs {
+			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"})
+		}
+		return res, nil
+	}
+	for _, id := range req.DefinitionIDs {
+		m, ok := e.Catalog.ByID(id)
+		if !ok {
+			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeUnknownDefinition})
+			continue
+		}
+		for _, c := range req.Clusters {
+			if err := ctx.Err(); err != nil {
+				return res, err
+			}
+			o, err := e.evaluateRangeOne(ctx, req, rq, m, c, grid)
+			if err != nil {
+				return res, err
+			}
+			res.Rejections = append(res.Rejections, o.rejections...)
+			res.Diagnostics = append(res.Diagnostics, o.diagnostics...)
+			res.Records = append(res.Records, o.records...)
+		}
+	}
+	return res, nil
+}
+
+// evaluateRangeOne queries one mapping over the grid and emits one record per
+// series per grid step that has a sample.
+func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.RangeQuerier, m *catalog.Mapping, c scope.Cluster, grid []time.Time) (outcome, error) {
+	var o outcome
+	reject := func(code Code, detail string) {
+		o.rejections = append(o.rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
+	}
+	note := func(code Code, detail string) {
+		o.diagnostics = append(o.diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
+	}
+
+	q, err := render.Render(m, c, e.Render)
+	if err != nil {
+		reject(renderCode(err), err.Error())
+		return o, nil
+	}
+	matrix, err := rq.QueryRange(ctx, q, grid[0], grid[len(grid)-1], req.Range.Step)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return o, ctxErr
+		}
+		reject(CodeQueryFailed, err.Error())
+		return o, nil
+	}
+	if len(matrix) == 0 {
+		reject(CodeDataUnavailable, "query returned no series")
+		return o, nil
+	}
+
+	gaps := make([]int, len(matrix))
+	for _, at := range grid {
+		samples := make([]thanos.Sample, 0, len(matrix))
+		for j, ms := range matrix {
+			if s, ok := sampleAt(ms.Points, at); ok {
+				samples = append(samples, s)
+			} else {
+				gaps[j]++
+			}
+		}
+		if len(samples) == 0 {
+			note(CodeDataUnavailable, fmt.Sprintf("no series has a sample at %s", at.UTC().Format(time.RFC3339)))
+			continue
+		}
+		series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), samples, e.Units)
+		for _, d := range diags {
+			note(Code(d.Code), d.Message)
+		}
+		if err != nil {
+			reject(CodeAmbiguousSeries, err.Error())
+			return o, nil
+		}
+		recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
+		if err != nil {
+			reject(CodeResolverFailed, err.Error())
+			return o, nil
+		}
+		for _, u := range unresolved {
+			note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
+		}
+		o.records = append(o.records, recs...)
+	}
+
+	for j, ms := range matrix {
+		if gaps[j] > 0 {
+			note(CodeDataUnavailable, fmt.Sprintf("series %v missing %d of %d grid points", ms.Labels, gaps[j], len(grid)))
+		}
+	}
+	if len(o.records) == 0 {
+		reject(CodeNoSeriesResolved, "no grid step produced a record")
+	}
+	return o, nil
+}
+
+// sampleAt returns the sample whose timestamp is exactly at, if any.
+func sampleAt(points []thanos.Sample, at time.Time) (thanos.Sample, bool) {
+	for _, p := range points {
+		if p.Timestamp.Equal(at) {
+			return p, true
+		}
+	}
+	return thanos.Sample{}, false
 }
 
 func renderCode(err error) Code {

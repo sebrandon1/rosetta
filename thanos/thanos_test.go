@@ -229,3 +229,85 @@ func TestFixture(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNoFixture", err)
 	}
 }
+
+const matrixBody = `{"status":"success","warnings":["w"],"data":{"resultType":"matrix","result":[
+ {"metric":{"cluster":"spoke-1"},"values":[[1796072400,"0.5"],[1796072460,"1"]]},
+ {"metric":{"cluster":"spoke-2"},"values":[]}]}}`
+
+func TestParseRange(t *testing.T) {
+	m, warnings, err := ParseRange([]byte(matrixBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 2 || len(m[0].Points) != 2 || m[0].Points[1].Value != 1 {
+		t.Fatalf("matrix = %+v", m)
+	}
+	if m[0].Labels["cluster"] != "spoke-1" {
+		t.Errorf("labels = %v", m[0].Labels)
+	}
+	if len(warnings) != 1 || warnings[0] != "w" {
+		t.Errorf("warnings = %v", warnings)
+	}
+	if want := time.UnixMilli(1796072400000).UTC(); !m[0].Points[0].Timestamp.Equal(want) {
+		t.Errorf("timestamp = %v, want %v", m[0].Points[0].Timestamp, want)
+	}
+}
+
+func TestParseRangeErrors(t *testing.T) {
+	for name, body := range map[string]string{
+		"vector":    `{"status":"success","data":{"resultType":"vector","result":[]}}`,
+		"error":     `{"status":"error","errorType":"bad_data","error":"nope"}`,
+		"bad json":  `{`,
+		"bad pair":  `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{},"values":[["x","1"]]}]}}`,
+		"bad value": `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{},"values":[[1,2]]}]}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, _, err := ParseRange([]byte(body)); err == nil {
+				t.Fatal("expected an error")
+			}
+		})
+	}
+}
+
+func TestClientQueryRange(t *testing.T) {
+	var gotPath, gotStart, gotEnd, gotStep, gotPartial, gotTime string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		q := r.URL.Query()
+		gotStart, gotEnd, gotStep = q.Get("start"), q.Get("end"), q.Get("step")
+		gotPartial, gotTime = q.Get("partial_response"), q.Get("time")
+		_, _ = w.Write([]byte(matrixBody))
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL, "", httpx.Options{})
+	start := time.Unix(100, 0)
+	end := time.Unix(160, 0)
+	m, err := c.QueryRange(context.Background(), "up", start, end, 15*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 2 {
+		t.Fatalf("series = %d", len(m))
+	}
+	if gotPath != "/api/v1/query_range" {
+		t.Errorf("path = %s", gotPath)
+	}
+	if gotStart != "100.000" || gotEnd != "160.000" || gotStep != "15.000" {
+		t.Errorf("start/end/step = %s/%s/%s", gotStart, gotEnd, gotStep)
+	}
+	if gotPartial != "false" || gotTime != "" {
+		t.Errorf("partial=%s time=%s", gotPartial, gotTime)
+	}
+}
+
+func TestFixtureQueryRange(t *testing.T) {
+	f := Fixture{"up": []byte(matrixBody)}
+	m, err := f.QueryRange(context.Background(), "up", time.Time{}, time.Time{}, time.Minute)
+	if err != nil || len(m) != 2 {
+		t.Fatalf("m = %+v err = %v", m, err)
+	}
+	if _, err := f.QueryRange(context.Background(), "down", time.Time{}, time.Time{}, time.Minute); !errors.Is(err, ErrNoFixture) {
+		t.Errorf("err = %v, want ErrNoFixture", err)
+	}
+}

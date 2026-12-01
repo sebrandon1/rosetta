@@ -48,6 +48,21 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 // res.Diagnostics: non-fatal notes (deduplicated series, out-of-range values, ...)
 ```
 
+### Range reads
+
+Set `Request.Range` for a reporting interval: one record per series per grid step.
+
+```go
+res, err := eng.Evaluate(ctx, rosetta.Request{
+	JobID: "job-1", DefinitionIDs: ids, Clusters: clusters,
+	Range: &rosetta.Range{Start: start, End: end, Step: time.Minute},
+})
+```
+
+`Querier` must also implement `thanos.RangeQuerier`; `thanos.Client` and `thanos.Fixture` do. Without it every measure is rejected as `UNSUPPORTED`. The query goes to `/api/v1/query_range` at raw resolution with `partial_response=false`. A series that is present but misses a grid step produces a diagnostic, never a zero value.
+
+`render.PresenceGuard` builds a companion query that says whether a series existed in the window, for telling a missing step from a missing series. rosetta does not apply it automatically: every one of the 308 mappings carries the same `validationRequired` entry, so it cannot tell which mappings need a presence rule.
+
 This repo is only the library. The command line lives in [rosetta-cli](https://github.com/sebrandon1/rosetta-cli), which imports it through `go.mod`.
 
 ## Packages
@@ -100,7 +115,7 @@ Production code still refuses or disables those 58 until the checks are done for
 
 ## Out of scope (for now)
 
-- Range reads with raw-sample provenance, presence guards and `query_range` grid projection (the rest of §5.8.4).
+- Automatic presence guards and downsampled reads. Range reads themselves are supported (see above).
 - Subscriptions and reporting.
 - A real inventory resolver.
 - A verified user-workload source binding; see [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md).
