@@ -121,3 +121,74 @@ func TestDuration(t *testing.T) {
 		}
 	}
 }
+
+// With a verified binding for both channels, every user-workload mapping
+// renders and carries its matchers.
+func TestMCOABindingsRenderUserWorkload(t *testing.T) {
+	c, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := Options{SourceBindings: MCOABindings(
+		SourceBinding{},
+		SourceBinding{Matchers: map[string]string{"prometheus": "user-workload"}},
+	)}
+	var uwl, platform int
+	for _, m := range c.Mappings {
+		_, renderErr := Render(m, scope.Cluster{Name: "spoke-1"}, opts)
+		req := m.SourceScopeRequirement
+		if req == nil {
+			continue
+		}
+		if renderErr != nil {
+			// Only the mapping kinds this version refuses are allowed to fail.
+			if !errors.Is(renderErr, ErrUnsupported) {
+				t.Errorf("%s: %v", m.Name, renderErr)
+			}
+			continue
+		}
+		switch req.Channel {
+		case ChannelUserWorkload:
+			uwl++
+		case ChannelPlatformAllowlist:
+			platform++
+		}
+	}
+	if uwl != 41 {
+		t.Errorf("user-workload mappings rendered = %d, want 41", uwl)
+	}
+	// 197 platform mappings require the channel; two of them also need
+	// recording-rule provenance checks, so they stay unsupported.
+	if platform != 195 {
+		t.Errorf("platform mappings rendered = %d, want 195", platform)
+	}
+
+	m, ok := c.ByName("NodeCluster", "uwl.active_streams_lease:grpc_server_handled_total:sum")
+	if !ok {
+		t.Fatal("uwl mapping not found")
+	}
+	q, err := Render(m, scope.Cluster{Name: "spoke-1"}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(q, `prometheus="user-workload"`) {
+		t.Errorf("query does not carry the binding: %s", q)
+	}
+}
+
+// A binding that is missing for a channel must still refuse that channel.
+func TestMCOABindingsMissingChannel(t *testing.T) {
+	c, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, ok := c.ByName("NodeCluster", "uwl.active_streams_lease:grpc_server_handled_total:sum")
+	if !ok {
+		t.Fatal("uwl mapping not found")
+	}
+	bindings := MCOABindings(SourceBinding{}, SourceBinding{})
+	delete(bindings, ChannelUserWorkload)
+	if _, err := Render(m, scope.Cluster{Name: "spoke-1"}, Options{SourceBindings: bindings}); !errors.Is(err, ErrUnresolvedSourceBinding) {
+		t.Fatalf("err = %v, want ErrUnresolvedSourceBinding", err)
+	}
+}

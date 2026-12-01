@@ -79,7 +79,7 @@ To refresh the vendored catalog from an oran-o2ims checkout, run `make sync-cata
 - **Dimensions follow the PR's policy.** 245 mappings use `PRESERVE_ALL_REMAINING_LABELS`, so per-pod or per-device series are separate dimensions, not duplicates. Only ACM forwarding labels are dropped (`receive`, `tenant_id`, `prometheus`, `clusterID`, `clusterType`).
 - **Equal duplicates are merged, conflicting ones are rejected.** The same series forwarded twice (with and without a `prometheus` label) collapses into one when the values match. If the values differ, the mapping is rejected (`AMBIGUOUS_SERIES`).
 - **Units convert only on request.** Percent and ratio are mixed in the catalog. By default rosetta reports values as the source supplies them and flags percent values that look like ratios. Set `Engine.Units` to convert percent to ratio (or the reverse); converted records carry the resulting unit in `measurementDimensions["unit"]`.
-- **Source bindings are explicit.** `LegacyCollectorBindings()` declares that the default allowlist channel needs no extra matchers under the legacy collector, which was verified on a live hub. The user-workload channel stays unresolved, so those 41 mappings are refused.
+- **Source bindings are explicit.** `LegacyCollectorBindings()` declares that the default allowlist channel needs no extra matchers under the legacy collector, which was verified on a live hub. The user-workload channel stays unresolved, so those 41 mappings are refused: on the lab hub the two channels cannot be told apart (35 shared metric names, no channel label), which is recorded in [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md). `MCOABindings()` is there for a collector that does distinguish them.
 
 ## Catalog coverage today
 
@@ -103,7 +103,7 @@ Production code still refuses or disables those 58 until the checks are done for
 - Range reads with raw-sample provenance, presence guards and `query_range` grid projection (the rest of §5.8.4).
 - Subscriptions and reporting.
 - A real inventory resolver.
-- MCOA source bindings.
+- A verified user-workload source binding; see [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md).
 - Any change to oran-o2ims.
 
 ## Tests

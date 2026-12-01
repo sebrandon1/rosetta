@@ -48,11 +48,35 @@ type Options struct {
 	SourceBindings map[string]SourceBinding
 }
 
+// Channel names used by the catalog's sourceScopeRequirement.channel.
+const (
+	// ChannelPlatformAllowlist is ACM's default platform metric allowlist.
+	ChannelPlatformAllowlist = "metrics_list.yaml"
+	// ChannelUserWorkload is the user-workload metric allowlist.
+	ChannelUserWorkload = "uwl_metrics_list.yaml"
+)
+
 // LegacyCollectorBindings returns bindings for ACM's legacy metrics-collector,
 // which forwards the default allowlist channel without a distinguishing label.
 // This was verified on a live hub; series forwarded this way carry no channel label.
 func LegacyCollectorBindings() map[string]SourceBinding {
-	return map[string]SourceBinding{"metrics_list.yaml": {}}
+	return map[string]SourceBinding{ChannelPlatformAllowlist: {}}
+}
+
+// MCOABindings returns bindings for both allowlist channels from matcher sets
+// verified against the collector that forwards them: an empty SourceBinding
+// means "verified: no extra matchers needed".
+//
+// Do not fabricate these. On a hub where the user-workload channel cannot be
+// told apart from the platform channel (no channel label, and metrics shared
+// between the two allowlists), pass only ChannelPlatformAllowlist through
+// LegacyCollectorBindings instead; the user-workload mappings then stay
+// refused, which is what the catalog's sourceBindingPolicy requires.
+func MCOABindings(platform, userWorkload SourceBinding) map[string]SourceBinding {
+	return map[string]SourceBinding{
+		ChannelPlatformAllowlist: platform,
+		ChannelUserWorkload:      userWorkload,
+	}
 }
 
 // CounterWindow returns max(5m, 3 * forwardInterval), the catalog's default.
