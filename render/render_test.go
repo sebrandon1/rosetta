@@ -113,8 +113,11 @@ func TestDuration(t *testing.T) {
 	for d, want := range map[time.Duration]string{
 		15 * time.Minute:        "15m",
 		time.Hour:               "1h",
+		2 * time.Hour:           "2h",
 		90 * time.Second:        "90s",
 		1500 * time.Millisecond: "1500ms",
+		0:                       "0ms",
+		-time.Second:            "-1000ms",
 	} {
 		if got := Duration(d); got != want {
 			t.Errorf("Duration(%v) = %s, want %s", d, got, want)
@@ -200,6 +203,8 @@ func TestPresenceGuard(t *testing.T) {
 	}{
 		{5 * time.Minute, `count_over_time((up)[5m:]) > 0`},
 		{90 * time.Second, `count_over_time((up)[90s:]) > 0`},
+		{time.Hour, `count_over_time((up)[1h:]) > 0`},
+		{1500 * time.Millisecond, `count_over_time((up)[1500ms:]) > 0`},
 		{0, `count_over_time((up)[5m:]) > 0`},
 		{-time.Second, `count_over_time((up)[5m:]) > 0`},
 	}

@@ -318,6 +318,273 @@ func TestEvaluateRangeAmbiguous(t *testing.T) {
 	}
 }
 
+// rangeFunc adapts a function to RangeQuerier so a test can act at query time.
+type rangeFunc func() ([]thanos.Matrix, error)
+
+func (f rangeFunc) Query(context.Context, string, time.Time) (thanos.Result, error) {
+	return thanos.Result{}, errors.New("rangeFunc only supports range reads")
+}
+
+func (f rangeFunc) QueryRange(context.Context, string, time.Time, time.Time, time.Duration) ([]thanos.Matrix, error) {
+	return f()
+}
+
+// errResolver fails every resolution, standing in for an unreachable inventory.
+type errResolver struct{ err error }
+
+func (r errResolver) Resolve(context.Context, string, map[string]string) (project.Resource, bool, error) {
+	return project.Resource{}, false, r.err
+}
+
+// onePointMatrix is a valid matrix with a single sample at ts.
+func onePointMatrix(ts time.Time) []thanos.Matrix {
+	labels := map[string]string{"cluster": "spoke-1"}
+	return []thanos.Matrix{{Labels: labels, Points: []thanos.Sample{{Labels: labels, Value: 0.5, Timestamp: ts}}}}
+}
+
+// A mapping that cannot render is a per-mapping rejection in a range read,
+// just as it is for an instant read.
+func TestEvaluateRangeRenderError(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	m.Disabled = "disabled for the test"
+	defer func() { m.Disabled = "" }()
+
+	start := time.Unix(1796072400, 0).UTC()
+	eng := rangeEngine(t, c, rangeFunc(func() ([]thanos.Matrix, error) { return onePointMatrix(start), nil }))
+	req := request(m.DefinitionID)
+	req.Range = &Range{Start: start, End: start, Step: time.Minute}
+	res, err := eng.Evaluate(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Rejections) != 1 || res.Rejections[0].Code != CodeDisabled {
+		t.Fatalf("rejections = %+v, want one DISABLED", res.Rejections)
+	}
+}
+
+func TestEvaluateRangeResolverError(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	start := time.Unix(1796072400, 0).UTC()
+	eng := &Engine{
+		Catalog:  c,
+		Querier:  rangeFunc(func() ([]thanos.Matrix, error) { return onePointMatrix(start), nil }),
+		Resolver: errResolver{err: errors.New("inventory down")},
+		Render:   render.Options{SourceBindings: render.LegacyCollectorBindings()},
+	}
+	req := request(m.DefinitionID)
+	req.Range = &Range{Start: start, End: start, Step: time.Minute}
+	res, err := eng.Evaluate(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Rejections) != 1 || res.Rejections[0].Code != CodeResolverFailed {
+		t.Fatalf("rejections = %+v, want one RESOLVER_FAILED", res.Rejections)
+	}
+}
+
+// A series whose identity matches no inventory resource is recorded as a
+// diagnostic, and the mapping is rejected only because nothing resolved.
+func TestEvaluateRangeUnresolvedIdentity(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	start := time.Unix(1796072400, 0).UTC()
+	eng := &Engine{
+		Catalog:  c,
+		Querier:  rangeFunc(func() ([]thanos.Matrix, error) { return onePointMatrix(start), nil }),
+		Resolver: project.StaticResolver{},
+		Render:   render.Options{SourceBindings: render.LegacyCollectorBindings()},
+	}
+	req := request(m.DefinitionID)
+	req.Range = &Range{Start: start, End: start, Step: time.Minute}
+	res, err := eng.Evaluate(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var noted bool
+	for _, d := range res.Diagnostics {
+		if d.Code == CodeUnresolvedIdentity {
+			noted = true
+		}
+	}
+	if !noted {
+		t.Errorf("diagnostics = %+v, want UNRESOLVED_IDENTITY", res.Diagnostics)
+	}
+	if len(res.Rejections) != 1 || res.Rejections[0].Code != CodeNoSeriesResolved {
+		t.Fatalf("rejections = %+v, want one NO_SERIES_RESOLVED", res.Rejections)
+	}
+}
+
+// A value outside its unit's plausible range is flagged and still reported.
+func TestEvaluateRangeOutOfRangeDiagnostic(t *testing.T) {
+	c := defaultCatalog(t)
+	m, ok := c.ByName(catalog.ClassKubernetesNode, "cpuUtilization")
+	if !ok {
+		t.Fatal("no mapping KubernetesNode/cpuUtilization")
+	}
+	start := time.Unix(1796072400, 0).UTC()
+	labels := map[string]string{"cluster": "spoke-1", "instance": "master-0.spoke-1.example.com"}
+	eng := &Engine{
+		Catalog: c,
+		Querier: rangeFunc(func() ([]thanos.Matrix, error) {
+			return []thanos.Matrix{{Labels: labels, Points: []thanos.Sample{{Labels: labels, Value: 500, Timestamp: start}}}}, nil
+		}),
+		Resolver: resolver(),
+		Render:   render.Options{SourceBindings: render.LegacyCollectorBindings()},
+	}
+	req := request(m.DefinitionID)
+	req.Range = &Range{Start: start, End: start, Step: time.Minute}
+	res, err := eng.Evaluate(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Records) != 1 || !res.Records[0].IsSuspect {
+		t.Fatalf("records = %+v, want one suspect record", res.Records)
+	}
+	var noted bool
+	for _, d := range res.Diagnostics {
+		if d.Code == Code("VALUE_OUT_OF_UNIT_RANGE") {
+			noted = true
+		}
+	}
+	if !noted {
+		t.Errorf("diagnostics = %+v, want VALUE_OUT_OF_UNIT_RANGE", res.Diagnostics)
+	}
+}
+
+// Cancelling during a query surfaces the context error.
+func TestEvaluateRangeCancelledDuringQuery(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	ctx, cancel := context.WithCancel(context.Background())
+	eng := rangeEngine(t, c, rangeFunc(func() ([]thanos.Matrix, error) {
+		cancel()
+		return nil, errors.New("boom")
+	}))
+	req := request(m.DefinitionID)
+	req.Range = &Range{Start: time.Unix(1796072400, 0), End: time.Unix(1796072400, 0), Step: time.Minute}
+	if _, err := eng.Evaluate(ctx, req); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+}
+
+// A cancellation that lands between clusters stops the walk before the next
+// query.
+func TestEvaluateRangeCancelledBetweenClusters(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	start := time.Unix(1796072400, 0).UTC()
+	ctx, cancel := context.WithCancel(context.Background())
+	eng := rangeEngine(t, c, rangeFunc(func() ([]thanos.Matrix, error) {
+		cancel()
+		return onePointMatrix(start), nil
+	}))
+	req := request(m.DefinitionID)
+	req.Clusters = []scope.Cluster{{Name: "spoke-1"}, {Name: "spoke-2"}}
+	req.Range = &Range{Start: start, End: start, Step: time.Minute}
+
+	outcomes := 0
+	var streamErr error
+	for _, err := range eng.EvaluateStream(ctx, req) {
+		if err != nil {
+			streamErr = err
+			break
+		}
+		outcomes++
+	}
+	if outcomes != 1 {
+		t.Errorf("outcomes = %d, want only the first cluster", outcomes)
+	}
+	if !errors.Is(streamErr, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", streamErr)
+	}
+}
+
+// An unknown definition is streamed in range mode as well, in request order.
+func TestEvaluateRangeUnknownDefinitionThenMapping(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	start := time.Unix(1796072400, 0).UTC()
+	eng := rangeEngine(t, c, rangeFunc(func() ([]thanos.Matrix, error) { return onePointMatrix(start), nil }))
+	req := Request{DefinitionIDs: []string{"nope", m.DefinitionID}, Clusters: []scope.Cluster{{Name: "spoke-1"}},
+		Range: &Range{Start: start, End: start, Step: time.Minute}}
+
+	var codes []Code
+	for o, err := range eng.EvaluateStream(context.Background(), req) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(o.Rejections) > 0 {
+			codes = append(codes, o.Rejections[0].Code)
+		}
+	}
+	if len(codes) != 1 || codes[0] != CodeUnknownDefinition {
+		t.Fatalf("rejections = %v, want one UNKNOWN_DEFINITION", codes)
+	}
+}
+
+// Breaking out on the first unknown definition stops the range stream there.
+func TestEvaluateRangeStreamStopsOnUnknownDefinition(t *testing.T) {
+	c := defaultCatalog(t)
+	eng := rangeEngine(t, c, thanos.Fixture{})
+	req := Request{DefinitionIDs: []string{"nope", "also-nope"}, Clusters: []scope.Cluster{{Name: "spoke-1"}},
+		Range: &Range{Start: time.Unix(0, 0), End: time.Unix(0, 0), Step: time.Minute}}
+
+	seen := 0
+	for _, err := range eng.EvaluateStream(context.Background(), req) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen++
+		break
+	}
+	if seen != 1 {
+		t.Errorf("outcomes = %d, want 1", seen)
+	}
+}
+
+// Breaking out of a range stream stops it after the first outcome.
+func TestEvaluateRangeStreamStopsEarly(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	start := time.Unix(1796072400, 0).UTC()
+	eng := rangeEngine(t, c, rangeFunc(func() ([]thanos.Matrix, error) { return onePointMatrix(start), nil }))
+	req := request(m.DefinitionID)
+	req.Clusters = []scope.Cluster{{Name: "spoke-1"}, {Name: "spoke-2"}}
+	req.Range = &Range{Start: start, End: start, Step: time.Minute}
+
+	seen := 0
+	for _, err := range eng.EvaluateStream(context.Background(), req) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen++
+		break
+	}
+	if seen != 1 {
+		t.Errorf("outcomes = %d, want 1", seen)
+	}
+}
+
+// Breaking out of an empty-scope stream stops after the first definition.
+func TestEvaluateStreamEmptyScopeStopsEarly(t *testing.T) {
+	c := defaultCatalog(t)
+	eng := engine(t, c)
+	req := Request{DefinitionIDs: []string{"a", "b"}}
+	seen := 0
+	for _, err := range eng.EvaluateStream(context.Background(), req) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen++
+		break
+	}
+	if seen != 1 {
+		t.Errorf("outcomes = %d, want 1", seen)
+	}
+}
+
 // A range request streams one Outcome per (mapping, cluster), with the same
 // records Evaluate returns.
 func TestEvaluateRangeStreamMatchesEvaluate(t *testing.T) {

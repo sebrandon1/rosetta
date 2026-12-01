@@ -150,33 +150,45 @@ func retryOptions(caller []retry.HTTPOption) []retry.HTTPOption {
 	return append(opts, caller...)
 }
 
-type apiResponse struct {
+// seriesResponse is the Prometheus HTTP API envelope shared by instant and
+// range queries. Only the per-series shape differs, so it is generic.
+type seriesResponse[R any] struct {
 	Status    string   `json:"status"`
 	ErrorType string   `json:"errorType"`
 	Error     string   `json:"error"`
 	Warnings  []string `json:"warnings"`
 	Data      struct {
 		ResultType string `json:"resultType"`
-		Result     []struct {
-			Metric map[string]string `json:"metric"`
-			Value  [2]any            `json:"value"`
-		} `json:"result"`
+		Result     []R    `json:"result"`
 	} `json:"data"`
 }
 
-// matrixResponse is a range query response.
-type matrixResponse struct {
-	Status    string   `json:"status"`
-	ErrorType string   `json:"errorType"`
-	Error     string   `json:"error"`
-	Warnings  []string `json:"warnings"`
-	Data      struct {
-		ResultType string `json:"resultType"`
-		Result     []struct {
-			Metric map[string]string `json:"metric"`
-			Values [][2]any          `json:"values"`
-		} `json:"result"`
-	} `json:"data"`
+// instantSeries is one vector result entry: a single [timestamp, value] pair.
+type instantSeries struct {
+	Metric map[string]string `json:"metric"`
+	Value  [2]any            `json:"value"`
+}
+
+// rangeSeries is one matrix result entry: a list of [timestamp, value] pairs.
+type rangeSeries struct {
+	Metric map[string]string `json:"metric"`
+	Values [][2]any          `json:"values"`
+}
+
+// decodeResponse unmarshals body and enforces the status and result-type
+// contract that every Prometheus-compatible endpoint shares.
+func decodeResponse[R any](body []byte, wantResultType string) (seriesResponse[R], error) {
+	var r seriesResponse[R]
+	if err := json.Unmarshal(body, &r); err != nil {
+		return r, fmt.Errorf("decode response: %w", err)
+	}
+	if r.Status != "success" {
+		return r, fmt.Errorf("%w: %s: %s", ErrQuery, r.ErrorType, r.Error)
+	}
+	if r.Data.ResultType != wantResultType {
+		return r, fmt.Errorf("%w: result type %q, want %s", ErrQuery, r.Data.ResultType, wantResultType)
+	}
+	return r, nil
 }
 
 // decodePoint turns one [timestamp, "value"] pair into a Sample.
@@ -198,15 +210,9 @@ func decodePoint(labels map[string]string, pair [2]any) (Sample, error) {
 
 // Parse decodes a Prometheus HTTP API instant query response body.
 func Parse(body []byte) (Result, error) {
-	var r apiResponse
-	if err := json.Unmarshal(body, &r); err != nil {
-		return Result{}, fmt.Errorf("decode response: %w", err)
-	}
-	if r.Status != "success" {
-		return Result{}, fmt.Errorf("%w: %s: %s", ErrQuery, r.ErrorType, r.Error)
-	}
-	if r.Data.ResultType != "vector" {
-		return Result{}, fmt.Errorf("%w: result type %q, want vector", ErrQuery, r.Data.ResultType)
+	r, err := decodeResponse[instantSeries](body, "vector")
+	if err != nil {
+		return Result{}, err
 	}
 	out := Result{Warnings: r.Warnings, Samples: make([]Sample, 0, len(r.Data.Result))}
 	for _, s := range r.Data.Result {
@@ -223,15 +229,9 @@ func Parse(body []byte) (Result, error) {
 // warnings are returned alongside the series because a matrix response has no
 // other place to carry them.
 func ParseRange(body []byte) ([]Matrix, []string, error) {
-	var r matrixResponse
-	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, nil, fmt.Errorf("decode response: %w", err)
-	}
-	if r.Status != "success" {
-		return nil, nil, fmt.Errorf("%w: %s: %s", ErrQuery, r.ErrorType, r.Error)
-	}
-	if r.Data.ResultType != "matrix" {
-		return nil, nil, fmt.Errorf("%w: result type %q, want matrix", ErrQuery, r.Data.ResultType)
+	r, err := decodeResponse[rangeSeries](body, "matrix")
+	if err != nil {
+		return nil, nil, err
 	}
 	out := make([]Matrix, 0, len(r.Data.Result))
 	for _, s := range r.Data.Result {

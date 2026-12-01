@@ -311,3 +311,33 @@ func TestFixtureQueryRange(t *testing.T) {
 		t.Errorf("err = %v, want ErrNoFixture", err)
 	}
 }
+
+func TestFixtureQueryRangeCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (Fixture{"up": []byte(matrixBody)}).QueryRange(ctx, "up", time.Time{}, time.Time{}, time.Minute); !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want context.Canceled", err)
+	}
+}
+
+// A range query that fails at the HTTP layer surfaces the error, just as an
+// instant query does.
+func TestClientQueryRangeErrors(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"status":"error","errorType":"bad_data","error":"nope"}`))
+	}))
+	defer srv.Close()
+
+	c := &Client{BaseURL: srv.URL}
+	if _, err := c.QueryRange(context.Background(), "up", time.Unix(0, 0), time.Unix(60, 0), time.Second); !errors.Is(err, ErrQuery) {
+		t.Fatalf("err = %v, want ErrQuery", err)
+	}
+}
+
+func TestClientRejectsBadURL(t *testing.T) {
+	c := &Client{BaseURL: "http://[::1"}
+	if _, err := c.Query(context.Background(), "up", time.Now()); err == nil {
+		t.Fatal("expected an error for an unparseable base URL")
+	}
+}

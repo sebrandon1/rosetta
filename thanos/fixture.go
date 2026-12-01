@@ -29,14 +29,23 @@ func LoadFixture(path string) (Fixture, error) {
 	return f, nil
 }
 
+// body returns the canned response for promql.
+func (f Fixture) body(promql string) (json.RawMessage, error) {
+	body, ok := f[promql]
+	if !ok {
+		return nil, fmt.Errorf("%w: %s", ErrNoFixture, promql)
+	}
+	return body, nil
+}
+
 // Query implements Querier.
 func (f Fixture) Query(ctx context.Context, promql string, _ time.Time) (Result, error) {
 	if err := ctx.Err(); err != nil {
 		return Result{}, err
 	}
-	body, ok := f[promql]
-	if !ok {
-		return Result{}, fmt.Errorf("%w: %s", ErrNoFixture, promql)
+	body, err := f.body(promql)
+	if err != nil {
+		return Result{}, err
 	}
 	return Parse(body)
 }
@@ -47,9 +56,9 @@ func (f Fixture) QueryRange(ctx context.Context, promql string, _, _ time.Time, 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	body, ok := f[promql]
-	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrNoFixture, promql)
+	body, err := f.body(promql)
+	if err != nil {
+		return nil, err
 	}
 	m, _, err := ParseRange(body)
 	return m, err

@@ -159,6 +159,33 @@ type Outcome struct {
 	Diagnostics  []Diagnostic
 }
 
+// reject records why this outcome yielded no records.
+func (o *Outcome) reject(code Code, detail string) {
+	o.Rejections = append(o.Rejections, Rejection{o.DefinitionID, o.Name, o.Cluster, code, detail})
+}
+
+// note records a non-fatal diagnostic for this outcome.
+func (o *Outcome) note(code Code, detail string) {
+	o.Diagnostics = append(o.Diagnostics, Diagnostic{o.DefinitionID, o.Name, o.Cluster, code, detail})
+}
+
+// unknownDefinitionOutcome is the outcome for a definition ID the catalog
+// does not have.
+func unknownDefinitionOutcome(id string) Outcome {
+	return Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeUnknownDefinition}}}
+}
+
+// rejectedByDefinition yields one rejection outcome per requested definition,
+// stopping if the caller breaks out.
+func rejectedByDefinition(ids []string, code Code, detail string, yield func(Outcome, error) bool) {
+	for _, id := range ids {
+		o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: code, Detail: detail}}}
+		if !yield(o, nil) {
+			return
+		}
+	}
+}
+
 // Evaluate runs req and returns everything at once. Per-mapping problems
 // become Rejections. An Engine missing a required field returns
 // ErrIncompleteEngine, and a cancelled context returns the context error.
@@ -208,12 +235,7 @@ func (e *Engine) stream(ctx context.Context, req Request, yield func(Outcome, er
 		return
 	}
 	if len(req.Clusters) == 0 {
-		for _, id := range req.DefinitionIDs {
-			o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"}}}
-			if !yield(o, nil) {
-				return
-			}
-		}
+		rejectedByDefinition(req.DefinitionIDs, CodeEmptyScope, "no clusters in scope", yield)
 		return
 	}
 
@@ -233,7 +255,7 @@ func (e *Engine) stream(ctx context.Context, req Request, yield func(Outcome, er
 		)
 		switch {
 		case p.step.m == nil:
-			o = Outcome{DefinitionID: p.step.id, Rejections: []Rejection{{DefinitionID: p.step.id, Code: CodeUnknownDefinition}}}
+			o = unknownDefinitionOutcome(p.step.id)
 		case p.renderErr != nil:
 			o = newOutcome(p.step)
 			o.Rejections = append(o.Rejections, Rejection{p.step.id, p.step.m.Name, p.step.c.Name, renderCode(p.renderErr), p.renderErr.Error()})
@@ -350,50 +372,44 @@ func newOutcome(s step) Outcome {
 // result.
 func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, qr queryResult) (Outcome, error) {
 	o := newOutcome(p.step)
-	m, c := p.step.m, p.step.c
-	reject := func(code Code, detail string) {
-		o.Rejections = append(o.Rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
-	}
-	note := func(code Code, detail string) {
-		o.Diagnostics = append(o.Diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
-	}
+	m := p.step.m
 
 	if qr.err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return o, ctxErr
 		}
-		reject(CodeQueryFailed, qr.err.Error())
+		o.reject(CodeQueryFailed, qr.err.Error())
 		return o, nil
 	}
 	for _, w := range qr.result.Warnings {
-		note(CodeQueryWarning, w)
+		o.note(CodeQueryWarning, w)
 	}
 	if len(qr.result.Samples) == 0 {
-		reject(CodeDataUnavailable, "query returned no series")
+		o.reject(CodeDataUnavailable, "query returned no series")
 		return o, nil
 	}
 	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), qr.result.Samples, e.Units)
 	for _, d := range diags {
-		note(Code(d.Code), d.Message)
+		o.note(Code(d.Code), d.Message)
 	}
 	if err != nil {
-		reject(CodeAmbiguousSeries, err.Error())
+		o.reject(CodeAmbiguousSeries, err.Error())
 		return o, nil
 	}
 	if len(series) == 0 {
-		reject(CodeDataUnavailable, "no valid series after validation")
+		o.reject(CodeDataUnavailable, "no valid series after validation")
 		return o, nil
 	}
 	recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 	if err != nil {
-		reject(CodeResolverFailed, err.Error())
+		o.reject(CodeResolverFailed, err.Error())
 		return o, nil
 	}
 	for _, u := range unresolved {
-		note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
+		o.note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
 	}
 	if len(recs) == 0 {
-		reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
+		o.reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
 		return o, nil
 	}
 	o.Records = recs
@@ -418,27 +434,17 @@ func (e *Engine) streamRange(ctx context.Context, req Request, yield func(Outcom
 	}
 	rq, ok := e.Querier.(thanos.RangeQuerier)
 	if !ok {
-		for _, id := range req.DefinitionIDs {
-			o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeUnsupported, Detail: "querier does not support range reads"}}}
-			if !yield(o, nil) {
-				return
-			}
-		}
+		rejectedByDefinition(req.DefinitionIDs, CodeUnsupported, "querier does not support range reads", yield)
 		return
 	}
 	if len(req.Clusters) == 0 {
-		for _, id := range req.DefinitionIDs {
-			o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"}}}
-			if !yield(o, nil) {
-				return
-			}
-		}
+		rejectedByDefinition(req.DefinitionIDs, CodeEmptyScope, "no clusters in scope", yield)
 		return
 	}
 	for _, id := range req.DefinitionIDs {
 		m, ok := e.Catalog.ByID(id)
 		if !ok {
-			if !yield(Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeUnknownDefinition}}}, nil) {
+			if !yield(unknownDefinitionOutcome(id), nil) {
 				return
 			}
 			continue
@@ -460,16 +466,10 @@ func (e *Engine) streamRange(ctx context.Context, req Request, yield func(Outcom
 // series per grid step that has a sample.
 func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.RangeQuerier, m *catalog.Mapping, c scope.Cluster, grid []time.Time) (Outcome, error) {
 	o := newOutcome(step{m: m, c: c})
-	reject := func(code Code, detail string) {
-		o.Rejections = append(o.Rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
-	}
-	note := func(code Code, detail string) {
-		o.Diagnostics = append(o.Diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
-	}
 
 	q, err := render.Render(m, c, e.Render)
 	if err != nil {
-		reject(renderCode(err), err.Error())
+		o.reject(renderCode(err), err.Error())
 		return o, nil
 	}
 	matrix, err := rq.QueryRange(ctx, q, grid[0], grid[len(grid)-1], req.Range.Step)
@@ -477,11 +477,11 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return o, ctxErr
 		}
-		reject(CodeQueryFailed, err.Error())
+		o.reject(CodeQueryFailed, err.Error())
 		return o, nil
 	}
 	if len(matrix) == 0 {
-		reject(CodeDataUnavailable, "query returned no series")
+		o.reject(CodeDataUnavailable, "query returned no series")
 		return o, nil
 	}
 
@@ -496,35 +496,35 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 			}
 		}
 		if len(samples) == 0 {
-			note(CodeDataUnavailable, fmt.Sprintf("no series has a sample at %s", at.UTC().Format(time.RFC3339)))
+			o.note(CodeDataUnavailable, fmt.Sprintf("no series has a sample at %s", at.UTC().Format(time.RFC3339)))
 			continue
 		}
 		series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), samples, e.Units)
 		for _, d := range diags {
-			note(Code(d.Code), d.Message)
+			o.note(Code(d.Code), d.Message)
 		}
 		if err != nil {
-			reject(CodeAmbiguousSeries, err.Error())
+			o.reject(CodeAmbiguousSeries, err.Error())
 			return o, nil
 		}
 		recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 		if err != nil {
-			reject(CodeResolverFailed, err.Error())
+			o.reject(CodeResolverFailed, err.Error())
 			return o, nil
 		}
 		for _, u := range unresolved {
-			note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
+			o.note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
 		}
 		o.Records = append(o.Records, recs...)
 	}
 
 	for j, ms := range matrix {
 		if gaps[j] > 0 {
-			note(CodeDataUnavailable, fmt.Sprintf("series %v missing %d of %d grid points", ms.Labels, gaps[j], len(grid)))
+			o.note(CodeDataUnavailable, fmt.Sprintf("series %v missing %d of %d grid points", ms.Labels, gaps[j], len(grid)))
 		}
 	}
 	if len(o.Records) == 0 {
-		reject(CodeNoSeriesResolved, "no grid step produced a record")
+		o.reject(CodeNoSeriesResolved, "no grid step produced a record")
 	}
 	return o, nil
 }
