@@ -2,7 +2,7 @@ GO ?= go
 COVERAGE_FILE := coverage.out
 COVERAGE_THRESHOLD ?= 80
 
-.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden
+.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog
 
 all: fmt vet lint test
 
@@ -37,3 +37,7 @@ check-coverage: coverage
 
 update-golden:
 	$(GO) test . -run TestEvaluateTier0 -update
+
+sync-catalog:
+	@test -n "$(REF)" || { echo "usage: make sync-catalog REF=<git ref> [REPO=<path>]"; exit 2; }
+	./hack/sync-catalog.sh "$(REF)" $(if $(REPO),--repo "$(REPO)")
