@@ -131,7 +131,7 @@ func TestEvaluateRejections(t *testing.T) {
 	c := defaultCatalog(t)
 	var uwl string
 	for _, m := range c.Mappings {
-		if m.SourceScopeRequirement != nil && m.SourceScopeRequirement.Channel == "uwl_metrics_list.yaml" {
+		if m.SourceScopeRequirement != nil && m.SourceScopeRequirement.Channel == uwlChannel {
 			uwl = m.DefinitionID
 			break
 		}
