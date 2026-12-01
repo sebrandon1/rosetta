@@ -3,6 +3,7 @@ package rosetta
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,4 +106,35 @@ type cancellingQuerier struct{ cancel context.CancelFunc }
 func (q cancellingQuerier) Query(ctx context.Context, _ string, _ time.Time) (thanos.Result, error) {
 	q.cancel()
 	return thanos.Result{}, ctx.Err()
+}
+
+// An Engine that is missing a collaborator must say which field is missing
+// instead of panicking halfway through an evaluation.
+func TestEvaluateIncompleteEngine(t *testing.T) {
+	c := defaultCatalog(t)
+	good := project.StaticResolver{}
+
+	cases := []struct {
+		name  string
+		eng   *Engine
+		field string
+	}{
+		{"nil catalog", &Engine{Querier: stubQuerier{}, Resolver: good}, "Catalog"},
+		{"nil querier", &Engine{Catalog: c, Resolver: good}, "Querier"},
+		{"nil resolver", &Engine{Catalog: c, Querier: stubQuerier{}}, "Resolver"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := tc.eng.Evaluate(context.Background(), Request{DefinitionIDs: []string{"x"}})
+			if !errors.Is(err, ErrIncompleteEngine) {
+				t.Fatalf("err = %v, want ErrIncompleteEngine", err)
+			}
+			if !strings.Contains(err.Error(), tc.field) {
+				t.Errorf("err = %v, want it to name %s", err, tc.field)
+			}
+			if len(res.Records) != 0 || len(res.Rejections) != 0 || len(res.Diagnostics) != 0 {
+				t.Errorf("result = %+v, want zero value", res)
+			}
+		})
+	}
 }
