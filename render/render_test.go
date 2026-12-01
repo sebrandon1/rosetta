@@ -192,3 +192,20 @@ func TestMCOABindingsMissingChannel(t *testing.T) {
 		t.Fatalf("err = %v, want ErrUnresolvedSourceBinding", err)
 	}
 }
+
+func TestPresenceGuard(t *testing.T) {
+	cases := []struct {
+		window time.Duration
+		want   string
+	}{
+		{5 * time.Minute, `count_over_time((up)[5m:]) > 0`},
+		{90 * time.Second, `count_over_time((up)[90s:]) > 0`},
+		{0, `count_over_time((up)[5m:]) > 0`},
+		{-time.Second, `count_over_time((up)[5m:]) > 0`},
+	}
+	for _, tc := range cases {
+		if got := PresenceGuard("up", tc.window); got != tc.want {
+			t.Errorf("PresenceGuard(up, %v) = %q, want %q", tc.window, got, tc.want)
+		}
+	}
+}

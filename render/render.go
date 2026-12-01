@@ -88,6 +88,30 @@ func (o Options) CounterWindow() time.Duration {
 	return max(minCounterWindow, 3*fi)
 }
 
+// PresenceGuard returns a PromQL expression that is 1 at every step where q
+// has at least one sample in the window. It lets a range read tell "the series
+// is present but this step has no sample" from "the series is absent".
+//
+// A range selector only accepts a vector selector, so the subquery form is
+// used and works for any expression.
+func PresenceGuard(q string, window time.Duration) string {
+	if window <= 0 {
+		window = DefaultForwardInterval
+	}
+	return fmt.Sprintf("count_over_time((%s)[%s:]) > 0", q, promDuration(window))
+}
+
+// promDuration renders a duration the way PromQL wants it.
+func promDuration(d time.Duration) string {
+	if d%time.Minute == 0 && d >= time.Minute {
+		return fmt.Sprintf("%dm", int(d/time.Minute))
+	}
+	if d%time.Second == 0 && d >= time.Second {
+		return fmt.Sprintf("%ds", int(d/time.Second))
+	}
+	return fmt.Sprintf("%dms", d.Milliseconds())
+}
+
 // Render returns the PromQL for mapping m scoped to cluster c.
 func Render(m *catalog.Mapping, c scope.Cluster, opts Options) (string, error) {
 	if m.Disabled != "" {
