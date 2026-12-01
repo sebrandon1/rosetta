@@ -4,6 +4,8 @@ rosetta is a Go library. It turns O-RAN O2IMS performance measurement requests i
 
 It is a prototype of the **translation engine** from the O2IMS Performance API proposal (§5.8.4). It uses the mapping catalog from [openshift-kni/oran-o2ims#5313](https://github.com/openshift-kni/oran-o2ims/pull/5313) as-is.
 
+To try it without writing code, use [rosetta-cli](https://github.com/sebrandon1/rosetta-cli). `rosetta demo` runs offline on spoofed data.
+
 ```text
 measure IDs + cluster scope
         │
@@ -46,7 +48,7 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 // res.Diagnostics: non-fatal notes (deduplicated series, out-of-range values, ...)
 ```
 
-There's no CLI here on purpose; a CLI can live in a separate repo that imports this library.
+This repo is only the library. The command line lives in [rosetta-cli](https://github.com/sebrandon1/rosetta-cli), which imports it through `go.mod`.
 
 ## Packages
 
