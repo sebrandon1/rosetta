@@ -48,6 +48,21 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 // res.Diagnostics: non-fatal notes (deduplicated series, out-of-range values, ...)
 ```
 
+### Streaming and query sharing
+
+`EvaluateStream` yields one `Outcome` per (mapping, cluster) as its query completes, in request order, so a caller can emit records incrementally:
+
+```go
+for o, err := range eng.EvaluateStream(ctx, req) {
+	if err != nil { return err }
+	for _, rec := range o.Records { emit(rec) }
+}
+```
+
+`Evaluate` drains the same stream, so both produce identical records. Breaking out of the loop cancels the queries still in flight.
+
+Two mappings that render the same PromQL on the same cluster share one Thanos query: the rendered query is the dedupe key, and each mapping still runs its own identity and dimension checks on the shared samples. `Engine.Concurrency` bounds how many of those unique queries run at once.
+
 ### Range reads
 
 Set `Request.Range` for a reporting interval: one record per series per grid step.

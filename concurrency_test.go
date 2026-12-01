@@ -19,9 +19,11 @@ import (
 type countingQuerier struct {
 	inFlight atomic.Int64
 	maxSeen  atomic.Int64
+	calls    atomic.Int64
 }
 
 func (q *countingQuerier) Query(context.Context, string, time.Time) (thanos.Result, error) {
+	q.calls.Add(1)
 	now := q.inFlight.Add(1)
 	defer q.inFlight.Add(-1)
 	for {
@@ -47,22 +49,34 @@ func concurrencyEngine(t *testing.T, c *catalog.Catalog, q *countingQuerier, n i
 
 func TestEvaluateConcurrencyBound(t *testing.T) {
 	c := defaultCatalog(t)
-	measure := id(t, c, catalog.ClassNodeCluster, "clusterCpuUtilization")
-
+	// Distinct mappings, so every step is a distinct query: identical queries
+	// now collapse into one request.
+	var ids []string
+	for _, m := range c.Mappings {
+		if len(ids) == 40 {
+			break
+		}
+		if _, err := render.Render(m, scope.Cluster{Name: "spoke-1"}, render.Options{SourceBindings: render.LegacyCollectorBindings()}); err != nil {
+			continue
+		}
+		ids = append(ids, m.DefinitionID)
+	}
 	const tasks = 40
-	ids := make([]string, tasks)
-	for i := range ids {
-		ids[i] = measure
+	if len(ids) != tasks {
+		t.Fatalf("only %d renderable mappings", len(ids))
 	}
 
 	q := &countingQuerier{}
 	eng := concurrencyEngine(t, c, q, 4)
-	res, err := eng.Evaluate(context.Background(), request(ids...))
-	if err != nil {
-		t.Fatal(err)
+	outcomes := 0
+	for _, err := range eng.EvaluateStream(context.Background(), request(ids...)) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		outcomes++
 	}
-	if len(res.Records) != tasks {
-		t.Fatalf("records = %d, want %d", len(res.Records), tasks)
+	if outcomes != tasks {
+		t.Fatalf("outcomes = %d, want %d", outcomes, tasks)
 	}
 	if seen := q.maxSeen.Load(); seen > 4 || seen < 2 {
 		t.Errorf("max in-flight queries = %d, want between 2 and 4", seen)
