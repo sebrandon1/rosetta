@@ -76,7 +76,7 @@ func (c *Client) Query(ctx context.Context, promql string, at time.Time) (Result
 	if hc == nil {
 		hc = defaultHTTP
 	}
-	resp, err := retry.Do(ctx, hc, req, c.Retry...)
+	resp, err := retry.Do(ctx, hc, req, retryOptions(c.Retry)...)
 	if err != nil {
 		return Result{}, err
 	}
@@ -97,6 +97,15 @@ func (c *Client) Query(ctx context.Context, promql string, at time.Time) (Result
 
 // ErrQuery is returned when the API reports an error status.
 var ErrQuery = errors.New("query failed")
+
+// retryOptions puts rosetta's defaults first so caller-supplied options win.
+// Certificate and DNS failures cannot succeed on retry, so they fail on the
+// first attempt instead of costing three.
+func retryOptions(caller []retry.HTTPOption) []retry.HTTPOption {
+	opts := make([]retry.HTTPOption, 0, len(caller)+1)
+	opts = append(opts, retry.WithoutPermanentTransportRetries())
+	return append(opts, caller...)
+}
 
 type apiResponse struct {
 	Status    string   `json:"status"`

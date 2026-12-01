@@ -2,8 +2,11 @@ package thanos
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
+	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -138,6 +141,61 @@ func TestClientQueryCancelled(t *testing.T) {
 	cancel()
 	if _, err := (&Client{BaseURL: "http://127.0.0.1:1"}).Query(ctx, "x", time.Now()); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+}
+
+// countingTransport counts attempts and answers with the given error.
+type countingTransport struct {
+	attempts *int
+	err      error
+}
+
+func (t countingTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	*t.attempts++
+	return nil, t.err
+}
+
+// A certificate the client does not trust, or a name that does not resolve,
+// must fail on the first attempt instead of costing three.
+func TestClientQueryDoesNotRetryPermanentTransportErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+	}{
+		{"untrusted certificate", x509.UnknownAuthorityError{}},
+		{"dns not found", &net.DNSError{Err: "no such host", Name: "nope.invalid", IsNotFound: true}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var attempts int
+			c := &Client{
+				BaseURL: "https://example.invalid",
+				HTTP:    &http.Client{Transport: countingTransport{attempts: &attempts, err: tc.err}},
+				Retry:   []retry.HTTPOption{retry.WithBaseDelay(time.Millisecond)},
+			}
+			if _, err := c.Query(context.Background(), "up", time.Now()); err == nil {
+				t.Fatal("expected an error")
+			}
+			if attempts != 1 {
+				t.Errorf("attempts = %d, want 1", attempts)
+			}
+		})
+	}
+}
+
+// A transient transport error must still be retried.
+func TestClientQueryRetriesTransientTransportErrors(t *testing.T) {
+	var attempts int
+	c := &Client{
+		BaseURL: "https://example.invalid",
+		HTTP:    &http.Client{Transport: countingTransport{attempts: &attempts, err: io.ErrUnexpectedEOF}},
+		Retry:   []retry.HTTPOption{retry.WithBaseDelay(time.Millisecond)},
+	}
+	if _, err := c.Query(context.Background(), "up", time.Now()); err == nil {
+		t.Fatal("expected an error")
+	}
+	if attempts != retry.DefaultMaxAttempts {
+		t.Errorf("attempts = %d, want %d", attempts, retry.DefaultMaxAttempts)
 	}
 }
 
