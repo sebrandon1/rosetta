@@ -1,0 +1,20 @@
+# Packages
+
+| Package | Job |
+|---|---|
+| `catalog` | Loads the PR #5313 files, vendored unchanged under `catalog/data/` (see `SOURCE.md` for the commit). Also exposes the §9.6 Tier-0 set through `Catalog.Tier0()`. |
+| `overrides` | Our changes to the catalog, each with a reason and lab evidence, in `overrides.json`. |
+| `scope` | Builds escaped label matchers. An empty scope is an error, never an unbounded query. |
+| `render` | Fills in template variables. Refuses mappings whose source binding hasn't been verified, as the PR requires. |
+| `thanos` | `Querier` interface, an HTTP client, and a fixture replayer for tests. |
+| `validate` | Applies the PR's dimension policy and `resultHandling` rules to the query results. |
+| `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
+| `spoof` | Deterministic fake Thanos responses and an accept-anything resolver, so the whole catalog can run with no lab (used by tests and `rosetta demo`). |
+
+## Choices worth reviewing
+
+- **Join on cluster name, not `clusterID`.** Series computed by hub rules don't carry `clusterID`. The `Resolver` looks clusters up by name.
+- **Dimensions follow the PR's policy.** 245 mappings use `PRESERVE_ALL_REMAINING_LABELS`, so per-pod or per-device series are separate dimensions, not duplicates. Only ACM forwarding labels are dropped (`receive`, `tenant_id`, `prometheus`, `clusterID`, `clusterType`).
+- **Equal duplicates are merged, conflicting ones are rejected.** The same series forwarded twice (with and without a `prometheus` label) collapses into one when the values match. If the values differ, the mapping is rejected (`AMBIGUOUS_SERIES`).
+- **Units convert only on request.** Percent and ratio are mixed in the catalog. By default rosetta reports values as the source supplies them and flags percent values that look like ratios. Set `Engine.Units` to convert percent to ratio (or the reverse); converted records carry the resulting unit in `measurementDimensions["unit"]`.
+- **Source bindings are explicit.** `LegacyCollectorBindings()` declares that the default allowlist channel needs no extra matchers under the legacy collector, which was verified on a live hub. The user-workload channel stays unresolved, so those 41 mappings are refused: on the lab hub the two channels cannot be told apart (35 shared metric names, no channel label), which is recorded in [uwl-channel-evidence.md](uwl-channel-evidence.md). `MCOABindings()` is there for a collector that does distinguish them.
