@@ -88,6 +88,8 @@ With legacy-collector bindings, the 308 mappings break down as:
 | Refused: out of scope for this version (recording-rule provenance, BMC identity) | 9 |
 | Disabled by override | 8 |
 
+In the tests, `make test` also marks the user-workload channel as verified, using spoofed data. That way all 291 runnable metrics, including the 41 user-workload ones, produce records end to end, while production code still refuses the 41 until a real binding is verified.
+
 ## Out of scope (for now)
 
 - Range reads with raw-sample provenance, presence guards and `query_range` grid projection (the rest of §5.8.4).

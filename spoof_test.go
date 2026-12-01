@@ -10,13 +10,21 @@ import (
 	"github.com/sebrandon1/rosetta/spoof"
 )
 
+// uwlChannel is the catalog's user-workload monitoring source channel.
+const uwlChannel = "uwl_metrics_list.yaml"
+
 // TestEvaluateWholeCatalogSpoofed drives every mapping in the catalog through
 // the engine against spoofed Thanos data. Every mapping must either produce
 // records with no rejection, or be refused for an explicit reason.
 func TestEvaluateWholeCatalogSpoofed(t *testing.T) {
 	c := defaultCatalog(t)
 	cluster := scope.Cluster{Name: "spoke-1"}
-	opts := render.Options{SourceBindings: render.LegacyCollectorBindings()}
+	// Test-only: also treat the user-workload channel as verified, so its 41
+	// metrics are exercised too. Production code still refuses them until a
+	// real binding is verified on a hub.
+	bindings := render.LegacyCollectorBindings()
+	bindings[uwlChannel] = render.SourceBinding{}
+	opts := render.Options{SourceBindings: bindings}
 	fx, err := spoof.Fixture(c, cluster, []string{"node-0", "node-1", "node-2"}, opts)
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +54,7 @@ func TestEvaluateWholeCatalogSpoofed(t *testing.T) {
 			t.Errorf("%s: has both records and a rejection (%s)", r.Name, r.Code)
 		}
 		switch r.Code {
-		case CodeUnresolvedBinding, CodeUnsupported, CodeDisabled:
+		case CodeUnsupported, CodeDisabled:
 		default:
 			t.Errorf("%s: unexpected rejection %s: %s", r.Name, r.Code, r.Detail)
 		}
@@ -56,7 +64,7 @@ func TestEvaluateWholeCatalogSpoofed(t *testing.T) {
 	}
 
 	const records Code = "records"
-	want := map[Code]int{records: 250, CodeUnresolvedBinding: 41, CodeUnsupported: 9, CodeDisabled: 8}
+	want := map[Code]int{records: 291, CodeUnsupported: 9, CodeDisabled: 8}
 	got := map[Code]int{records: len(withRecords)}
 	for k, v := range codes {
 		got[k] = v
