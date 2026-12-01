@@ -88,7 +88,11 @@ With legacy-collector bindings, the 308 mappings break down as:
 | Refused: out of scope for this version (recording-rule provenance, BMC identity) | 9 |
 | Disabled by override | 8 |
 
-On spoofed data, the whole-catalog test in `make test` also treats the 50 refused-but-valid mappings as verified: the user-workload channel, recording-rule provenance and BareMetalHost identity. All 300 non-deprecated metrics then produce records end to end. Production code still refuses those 50 until the checks are done for real, and `TestEvaluateRejections` covers that.
+On spoofed data, the whole-catalog test in `make test` runs all 308 metrics end to end, and every one produces records. To do that, the test (and only the test):
+- treats the user-workload channel, recording-rule provenance and BareMetalHost identity as verified, which covers 50 mappings;
+- re-enables the 8 deprecated names.
+
+Production code still refuses or disables those 58 until the checks are done for real, and `TestEvaluateRejections` covers that.
 
 ## Out of scope (for now)
 

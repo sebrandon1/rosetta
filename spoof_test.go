@@ -15,8 +15,8 @@ import (
 const uwlChannel = "uwl_metrics_list.yaml"
 
 // TestEvaluateWholeCatalogSpoofed drives every mapping in the catalog through
-// the engine against spoofed Thanos data. Every mapping must either produce
-// records with no rejection, or be refused for an explicit reason.
+// the engine against spoofed Thanos data. Every one of the 308 mappings must
+// produce records, with no rejection or diagnostic.
 func TestEvaluateWholeCatalogSpoofed(t *testing.T) {
 	c := defaultCatalog(t)
 	opts := simulateVerification(t, c)
@@ -43,43 +43,25 @@ func TestEvaluateWholeCatalogSpoofed(t *testing.T) {
 			t.Errorf("%s: spoofed value %v flagged suspect", r.PerformanceMeasurementDefinitionID, r.MeasurementValue)
 		}
 	}
-	codes := map[Code]int{}
 	for _, r := range res.Rejections {
-		codes[r.Code]++
-		if withRecords[r.DefinitionID] {
-			t.Errorf("%s: has both records and a rejection (%s)", r.Name, r.Code)
-		}
-		switch r.Code {
-		case CodeDisabled:
-		default:
-			t.Errorf("%s: unexpected rejection %s: %s", r.Name, r.Code, r.Detail)
-		}
+		t.Errorf("%s: unexpected rejection %s: %s", r.Name, r.Code, r.Detail)
 	}
 	for _, d := range res.Diagnostics {
 		t.Errorf("%s: unexpected diagnostic %s: %s", d.Name, d.Code, d.Detail)
 	}
 
-	const records Code = "records"
-	want := map[Code]int{records: 300, CodeDisabled: 8}
-	got := map[Code]int{records: len(withRecords)}
-	for k, v := range codes {
-		got[k] = v
-	}
-	for k, v := range want {
-		if got[k] != v {
-			t.Errorf("%s = %d, want %d", k, got[k], v)
-		}
-	}
-	if total := len(withRecords) + len(res.Rejections); total != len(c.Mappings) {
-		t.Errorf("accounted for %d mappings, want %d", total, len(c.Mappings))
+	if len(withRecords) != len(c.Mappings) {
+		t.Errorf("%d of %d mappings produced records", len(withRecords), len(c.Mappings))
 	}
 }
 
 // simulateVerification marks as verified, for this test only, every check
 // that production code requires before running a mapping: the user-workload
 // source binding (41 mappings), recording-rule provenance and BareMetalHost
-// identity (9). Production code still refuses those mappings until the checks
-// are done on a hub; TestEvaluateRejections covers that.
+// identity (9). It also re-enables the 8 deprecated kube-state-metrics names
+// that overrides disable, so every one of the 308 mappings produces records.
+// Production code still refuses or disables all of these;
+// TestEvaluateRejections covers that.
 func simulateVerification(t *testing.T, c *catalog.Catalog) render.Options {
 	t.Helper()
 	verified := 0
@@ -91,6 +73,16 @@ func simulateVerification(t *testing.T, c *catalog.Catalog) render.Options {
 	}
 	if verified != 9 {
 		t.Fatalf("simulated verification for %d mappings, want 9", verified)
+	}
+	reenabled := 0
+	for _, m := range c.Mappings {
+		if m.Disabled != "" {
+			m.Disabled = ""
+			reenabled++
+		}
+	}
+	if reenabled != 8 {
+		t.Fatalf("re-enabled %d disabled mappings, want 8", reenabled)
 	}
 	bindings := render.LegacyCollectorBindings()
 	bindings[uwlChannel] = render.SourceBinding{}
