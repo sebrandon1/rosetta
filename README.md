@@ -54,7 +54,7 @@ This repo is only the library. The command line lives in [rosetta-cli](https://g
 
 | Package | Job |
 |---|---|
-| `catalog` | Loads the PR #5313 files, vendored unchanged under `catalog/data/` (see `SOURCE.md` for the commit). |
+| `catalog` | Loads the PR #5313 files, vendored unchanged under `catalog/data/` (see `SOURCE.md` for the commit). Also exposes the §9.6 Tier-0 set through `Catalog.Tier0()`. |
 | `overrides` | Our changes to the catalog, each with a reason and lab evidence, in `overrides.json`. |
 | `scope` | Builds escaped label matchers. An empty scope is an error, never an unbounded query. |
 | `render` | Fills in template variables. Refuses mappings whose source binding hasn't been verified, as the PR requires. |
