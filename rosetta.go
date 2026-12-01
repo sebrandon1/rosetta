@@ -20,6 +20,7 @@ import (
 	"github.com/sebrandon1/rosetta/scope"
 	"github.com/sebrandon1/rosetta/thanos"
 	"github.com/sebrandon1/rosetta/validate"
+	"golang.org/x/sync/errgroup"
 )
 
 // Code classifies a Rejection or Diagnostic.
@@ -58,6 +59,10 @@ type Engine struct {
 	// Units controls how percent and ratio values are reported. The zero value
 	// keeps the source unit.
 	Units validate.Options
+	// Concurrency is the number of queries Evaluate runs at once. Zero or one
+	// runs them sequentially; above one, Querier and Resolver must be safe for
+	// concurrent use.
+	Concurrency int
 }
 
 // validate reports the first missing required field.
@@ -132,51 +137,113 @@ func (e *Engine) Evaluate(ctx context.Context, req Request) (Result, error) {
 		}
 		return res, nil
 	}
+	steps := make([]step, 0, len(req.DefinitionIDs)*len(req.Clusters))
 	for _, id := range req.DefinitionIDs {
 		m, ok := e.Catalog.ByID(id)
 		if !ok {
-			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeUnknownDefinition})
+			steps = append(steps, step{id: id})
 			continue
 		}
 		for _, c := range req.Clusters {
-			if err := ctx.Err(); err != nil {
-				return res, err
-			}
-			if err := e.evaluateOne(ctx, req, m, c, &res); err != nil {
-				return res, err
-			}
+			steps = append(steps, step{m: m, c: c, id: id})
 		}
+	}
+	outcomes, err := e.runSteps(ctx, req, steps)
+	if err != nil {
+		return res, err
+	}
+	for _, o := range outcomes {
+		res.Rejections = append(res.Rejections, o.rejections...)
+		res.Diagnostics = append(res.Diagnostics, o.diagnostics...)
+		res.Records = append(res.Records, o.records...)
 	}
 	return res, nil
 }
 
-func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mapping, c scope.Cluster, res *Result) error {
+// step is one mapping-and-cluster evaluation, or an unknown definition.
+type step struct {
+	m  *catalog.Mapping
+	c  scope.Cluster
+	id string
+}
+
+// outcome is one step's contribution. Workers write only their own index in
+// runSteps, so no locking is needed.
+type outcome struct {
+	records     []project.Record
+	rejections  []Rejection
+	diagnostics []Diagnostic
+}
+
+// runSteps evaluates steps in order, up to Concurrency at a time. Outcomes
+// are indexed by step, so merging them keeps the sequential ordering.
+func (e *Engine) runSteps(ctx context.Context, req Request, steps []step) ([]outcome, error) {
+	outcomes := make([]outcome, len(steps))
+	parallel := e.concurrency()
+	run := func(ctx context.Context, i int) error {
+		if steps[i].m == nil {
+			outcomes[i] = outcome{rejections: []Rejection{{DefinitionID: steps[i].id, Code: CodeUnknownDefinition}}}
+			return nil
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		o, err := e.evaluateOne(ctx, req, steps[i].m, steps[i].c)
+		outcomes[i] = o
+		return err
+	}
+	if parallel <= 1 {
+		for i := range steps {
+			if err := run(ctx, i); err != nil {
+				return outcomes, err
+			}
+		}
+		return outcomes, nil
+	}
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(parallel)
+	for i := range steps {
+		g.Go(func() error { return run(gctx, i) })
+	}
+	return outcomes, g.Wait()
+}
+
+// concurrency returns the number of queries to run at once.
+func (e *Engine) concurrency() int {
+	if e.Concurrency < 1 {
+		return 1
+	}
+	return e.Concurrency
+}
+
+func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mapping, c scope.Cluster) (outcome, error) {
+	var o outcome
 	reject := func(code Code, detail string) {
-		res.Rejections = append(res.Rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
+		o.rejections = append(o.rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
 	}
 	note := func(code Code, detail string) {
-		res.Diagnostics = append(res.Diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
+		o.diagnostics = append(o.diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
 	}
 
 	q, err := render.Render(m, c, e.Render)
 	if err != nil {
 		reject(renderCode(err), err.Error())
-		return nil
+		return o, nil
 	}
 	qr, err := e.Querier.Query(ctx, q, req.At)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return ctxErr
+			return o, ctxErr
 		}
 		reject(CodeQueryFailed, err.Error())
-		return nil
+		return o, nil
 	}
 	for _, w := range qr.Warnings {
 		note(CodeQueryWarning, w)
 	}
 	if len(qr.Samples) == 0 {
 		reject(CodeDataUnavailable, "query returned no series")
-		return nil
+		return o, nil
 	}
 	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), qr.Samples, e.Units)
 	for _, d := range diags {
@@ -184,26 +251,26 @@ func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mappin
 	}
 	if err != nil {
 		reject(CodeAmbiguousSeries, err.Error())
-		return nil
+		return o, nil
 	}
 	if len(series) == 0 {
 		reject(CodeDataUnavailable, "no valid series after validation")
-		return nil
+		return o, nil
 	}
 	recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 	if err != nil {
 		reject(CodeResolverFailed, err.Error())
-		return nil
+		return o, nil
 	}
 	for _, u := range unresolved {
 		note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
 	}
 	if len(recs) == 0 {
 		reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
-		return nil
+		return o, nil
 	}
-	res.Records = append(res.Records, recs...)
-	return nil
+	o.records = recs
+	return o, nil
 }
 
 func renderCode(err error) Code {
