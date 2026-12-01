@@ -5,6 +5,7 @@ package project
 import (
 	"context"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/sebrandon1/rosetta/catalog"
@@ -64,8 +65,12 @@ func Project(ctx context.Context, r Resolver, jobID string, m *catalog.Mapping, 
 			continue
 		}
 		var dims map[string]string
-		if len(s.Dimensions) > 0 {
-			dims = s.Dimensions
+		if len(s.Dimensions) > 0 || s.ReportedUnit != "" {
+			dims = make(map[string]string, len(s.Dimensions)+1)
+			maps.Copy(dims, s.Dimensions)
+		}
+		if s.ReportedUnit != "" {
+			dims["unit"] = s.ReportedUnit
 		}
 		recs = append(recs, Record{
 			PerformanceMeasurementJobID:        jobID,
