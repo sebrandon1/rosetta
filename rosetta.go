@@ -46,12 +46,28 @@ const (
 	CodeUnresolvedIdentity Code = "UNRESOLVED_IDENTITY"
 )
 
+// ErrIncompleteEngine is returned when an Engine is missing a required field.
+var ErrIncompleteEngine = errors.New("incomplete engine")
+
 // Engine evaluates measurement requests.
 type Engine struct {
 	Catalog  *catalog.Catalog
 	Querier  thanos.Querier
 	Resolver project.Resolver
 	Render   render.Options
+}
+
+// validate reports the first missing required field.
+func (e *Engine) validate() error {
+	switch {
+	case e.Catalog == nil:
+		return fmt.Errorf("rosetta: %w: Catalog", ErrIncompleteEngine)
+	case e.Querier == nil:
+		return fmt.Errorf("rosetta: %w: Querier", ErrIncompleteEngine)
+	case e.Resolver == nil:
+		return fmt.Errorf("rosetta: %w: Resolver", ErrIncompleteEngine)
+	}
+	return nil
 }
 
 // NewDefaultCatalog loads the vendored oran-o2ims#5313 catalog with rosetta's
@@ -98,10 +114,14 @@ type Result struct {
 	Diagnostics []Diagnostic
 }
 
-// Evaluate runs req. Per-mapping problems become Rejections; only a
-// cancelled context returns an error. Each mapping is queried once per
-// cluster, never across clusters.
+// Evaluate runs req. Per-mapping problems become Rejections. An Engine missing
+// a required field returns ErrIncompleteEngine, and a cancelled context
+// returns the context error. Each mapping is queried once per cluster, never
+// across clusters.
 func (e *Engine) Evaluate(ctx context.Context, req Request) (Result, error) {
+	if err := e.validate(); err != nil {
+		return Result{}, err
+	}
 	var res Result
 	if len(req.Clusters) == 0 {
 		for _, id := range req.DefinitionIDs {
