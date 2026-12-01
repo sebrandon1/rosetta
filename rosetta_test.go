@@ -139,7 +139,9 @@ func TestEvaluateRejections(t *testing.T) {
 	cases := map[string]Code{
 		id(t, c, catalog.ClassNodeCluster, "kubevirt_hco_system_health_status"): CodeDataUnavailable,
 		id(t, c, catalog.ClassKubernetesNode, "legacyCapacityPods"):             CodeDisabled,
-		uwl:             CodeUnresolvedBinding,
+		uwl: CodeUnresolvedBinding,
+		id(t, c, catalog.ClassPhysicalServer, "baremetal_temp_cpu_celsius"):                                             CodeUnsupported,
+		id(t, c, catalog.ClassNodeCluster, "node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m"): CodeUnsupported,
 		"not-a-measure": CodeUnknownDefinition,
 	}
 	var ids []string
