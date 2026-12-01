@@ -71,6 +71,8 @@ This repo is only the library. The command line lives in [rosetta-cli](https://g
 
 Lab evidence: [CNF-30141 findings gist](https://gist.github.com/sebrandon1/de069b79d50d8901b270c045b0aee27f).
 
+To refresh the vendored catalog from an oran-o2ims checkout, run `make sync-catalog REF=<git ref> [REPO=<path>]`. It copies the four JSON files, rewrites `catalog/data/SOURCE.md`, regenerates the Tier-0 golden file and runs the tests.
+
 ## Choices worth reviewing
 
 - **Join on cluster name, not `clusterID`.** Series computed by hub rules don't carry `clusterID`. The `Resolver` looks clusters up by name.
