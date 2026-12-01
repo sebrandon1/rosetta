@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -314,5 +315,39 @@ func TestEvaluateRangeAmbiguous(t *testing.T) {
 	}
 	if len(res.Rejections) != 1 || res.Rejections[0].Code != CodeAmbiguousSeries {
 		t.Fatalf("rejections = %+v, want AMBIGUOUS_SERIES", res.Rejections)
+	}
+}
+
+// A range request streams one Outcome per (mapping, cluster), with the same
+// records Evaluate returns.
+func TestEvaluateRangeStreamMatchesEvaluate(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	f, err := thanos.LoadFixture(filepath.Join("testdata", "range-spoke-1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	eng := rangeEngine(t, c, f)
+	start := time.Unix(1796072400, 0).UTC()
+	req := request(m.DefinitionID)
+	req.Clusters = []scope.Cluster{{Name: "spoke-1"}, {Name: "spoke-2"}}
+	req.Range = &Range{Start: start, End: start.Add(4 * time.Minute), Step: time.Minute}
+
+	want, err := eng.Evaluate(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, outcomes, err := drain(t, eng.EvaluateStream(context.Background(), req))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("stream differs from Evaluate:\nstream: %+v\nevaluate: %+v", got, want)
+	}
+	if len(outcomes) != 2 {
+		t.Fatalf("outcomes = %d, want one per cluster", len(outcomes))
+	}
+	if len(outcomes[0].Records)+len(outcomes[1].Records) != 9 {
+		t.Errorf("records = %d, want 9", len(outcomes[0].Records)+len(outcomes[1].Records))
 	}
 }

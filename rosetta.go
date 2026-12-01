@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"iter"
 	"time"
 
 	"github.com/sebrandon1/rosetta/catalog"
@@ -20,7 +21,6 @@ import (
 	"github.com/sebrandon1/rosetta/scope"
 	"github.com/sebrandon1/rosetta/thanos"
 	"github.com/sebrandon1/rosetta/validate"
-	"golang.org/x/sync/errgroup"
 )
 
 // Code classifies a Rejection or Diagnostic.
@@ -147,45 +147,112 @@ type Result struct {
 	Diagnostics []Diagnostic
 }
 
-// Evaluate runs req. Per-mapping problems become Rejections. An Engine missing
-// a required field returns ErrIncompleteEngine, and a cancelled context
-// returns the context error. Each mapping is queried once per cluster, never
-// across clusters.
+// Outcome is one step's contribution to a stream: one mapping evaluated on
+// one cluster. A range read puts every grid record for that pair in one
+// Outcome.
+type Outcome struct {
+	DefinitionID string
+	Name         string
+	Cluster      string
+	Records      []project.Record
+	Rejections   []Rejection
+	Diagnostics  []Diagnostic
+}
+
+// Evaluate runs req and returns everything at once. Per-mapping problems
+// become Rejections. An Engine missing a required field returns
+// ErrIncompleteEngine, and a cancelled context returns the context error.
+// When req.Range is set the query is a range read and every series yields one
+// record per grid step that has a sample. Evaluate drains EvaluateStream, so
+// both produce the same records in the same order.
 func (e *Engine) Evaluate(ctx context.Context, req Request) (Result, error) {
-	if err := e.validate(); err != nil {
-		return Result{}, err
-	}
-	if req.Range != nil {
-		return e.evaluateRange(ctx, req)
-	}
 	var res Result
-	if len(req.Clusters) == 0 {
-		for _, id := range req.DefinitionIDs {
-			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"})
+	for o, err := range e.EvaluateStream(ctx, req) {
+		if err != nil {
+			return res, err
 		}
-		return res, nil
-	}
-	steps := make([]step, 0, len(req.DefinitionIDs)*len(req.Clusters))
-	for _, id := range req.DefinitionIDs {
-		m, ok := e.Catalog.ByID(id)
-		if !ok {
-			steps = append(steps, step{id: id})
-			continue
-		}
-		for _, c := range req.Clusters {
-			steps = append(steps, step{m: m, c: c, id: id})
-		}
-	}
-	outcomes, err := e.runSteps(ctx, req, steps)
-	if err != nil {
-		return res, err
-	}
-	for _, o := range outcomes {
-		res.Rejections = append(res.Rejections, o.rejections...)
-		res.Diagnostics = append(res.Diagnostics, o.diagnostics...)
-		res.Records = append(res.Records, o.records...)
+		res.Rejections = append(res.Rejections, o.Rejections...)
+		res.Diagnostics = append(res.Diagnostics, o.Diagnostics...)
+		res.Records = append(res.Records, o.Records...)
 	}
 	return res, nil
+}
+
+// EvaluateStream yields one Outcome per (mapping, cluster) in request order:
+// mapping order, then cluster order. Outcomes arrive as their query completes;
+// a slow mapping does not delay the ones behind it beyond that ordering.
+//
+// Iteration stops when the request finishes, when ctx is cancelled, or when
+// the caller breaks out of the loop; breaking out cancels in-flight queries.
+//
+// Querier and Resolver must be safe for concurrent use when Engine.Concurrency
+// is above one. Mappings that render the same PromQL on the same cluster share
+// a single query.
+func (e *Engine) EvaluateStream(ctx context.Context, req Request) iter.Seq2[Outcome, error] {
+	return func(yield func(Outcome, error) bool) {
+		e.stream(ctx, req, yield)
+	}
+}
+
+// stream is the body of EvaluateStream.
+func (e *Engine) stream(ctx context.Context, req Request, yield func(Outcome, error) bool) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	if err := e.validate(); err != nil {
+		yield(Outcome{}, err)
+		return
+	}
+	if req.Range != nil {
+		e.streamRange(ctx, req, yield)
+		return
+	}
+	if len(req.Clusters) == 0 {
+		for _, id := range req.DefinitionIDs {
+			o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"}}}
+			if !yield(o, nil) {
+				return
+			}
+		}
+		return
+	}
+
+	preps := e.prepare(req)
+	futures, index := e.startQueries(ctx, preps, req.At)
+	// Each future is read once; mappings that share a query reuse the result.
+	shared := make([]queryResult, len(futures))
+	ready := make([]bool, len(futures))
+	for _, p := range preps {
+		if err := ctx.Err(); err != nil {
+			yield(Outcome{}, err)
+			return
+		}
+		var (
+			o   Outcome
+			err error
+		)
+		switch {
+		case p.step.m == nil:
+			o = Outcome{DefinitionID: p.step.id, Rejections: []Rejection{{DefinitionID: p.step.id, Code: CodeUnknownDefinition}}}
+		case p.renderErr != nil:
+			o = newOutcome(p.step)
+			o.Rejections = append(o.Rejections, Rejection{p.step.id, p.step.m.Name, p.step.c.Name, renderCode(p.renderErr), p.renderErr.Error()})
+		default:
+			i := index[queryKey{p.step.c.Name, p.q}]
+			if !ready[i] {
+				shared[i] = <-futures[i]
+				ready[i] = true
+			}
+			if err := ctx.Err(); err != nil {
+				yield(Outcome{}, err)
+				return
+			}
+			o, err = e.evaluatePrepared(ctx, req, p, shared[i])
+		}
+		if !yield(o, err) || err != nil {
+			return
+		}
+	}
 }
 
 // step is one mapping-and-cluster evaluation, or an unknown definition.
@@ -195,85 +262,117 @@ type step struct {
 	id string
 }
 
-// outcome is one step's contribution. Workers write only their own index in
-// runSteps, so no locking is needed.
-type outcome struct {
-	records     []project.Record
-	rejections  []Rejection
-	diagnostics []Diagnostic
+// prepared is a step with its query rendered. Rendering is cheap and pure, so
+// it happens once, before any query is sent.
+type prepared struct {
+	step      step
+	q         string
+	renderErr error
 }
 
-// runSteps evaluates steps in order, up to Concurrency at a time. Outcomes
-// are indexed by step, so merging them keeps the sequential ordering.
-func (e *Engine) runSteps(ctx context.Context, req Request, steps []step) ([]outcome, error) {
-	outcomes := make([]outcome, len(steps))
-	parallel := e.concurrency()
-	run := func(ctx context.Context, i int) error {
-		if steps[i].m == nil {
-			outcomes[i] = outcome{rejections: []Rejection{{DefinitionID: steps[i].id, Code: CodeUnknownDefinition}}}
-			return nil
+// prepare renders every step. Steps that cannot render are kept so they can be
+// reported in request order.
+func (e *Engine) prepare(req Request) []prepared {
+	preps := make([]prepared, 0, len(req.DefinitionIDs)*len(req.Clusters))
+	for _, id := range req.DefinitionIDs {
+		m, ok := e.Catalog.ByID(id)
+		if !ok {
+			preps = append(preps, prepared{step: step{id: id}})
+			continue
 		}
-		if err := ctx.Err(); err != nil {
-			return err
+		for _, c := range req.Clusters {
+			p := prepared{step: step{m: m, c: c, id: id}}
+			p.q, p.renderErr = render.Render(m, c, e.Render)
+			preps = append(preps, p)
 		}
-		o, err := e.evaluateOne(ctx, req, steps[i].m, steps[i].c)
-		outcomes[i] = o
-		return err
 	}
-	if parallel <= 1 {
-		for i := range steps {
-			if err := run(ctx, i); err != nil {
-				return outcomes, err
-			}
-		}
-		return outcomes, nil
-	}
-	g, gctx := errgroup.WithContext(ctx)
-	g.SetLimit(parallel)
-	for i := range steps {
-		g.Go(func() error { return run(gctx, i) })
-	}
-	return outcomes, g.Wait()
+	return preps
 }
 
-// concurrency returns the number of queries to run at once.
-func (e *Engine) concurrency() int {
-	if e.Concurrency < 1 {
-		return 1
-	}
-	return e.Concurrency
+// queryKey identifies one Thanos query. The rendered PromQL already carries
+// the cluster matcher; the name is kept so two clusters can never collide
+// through an identical template.
+type queryKey struct {
+	cluster string
+	query   string
 }
 
-func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mapping, c scope.Cluster) (outcome, error) {
-	var o outcome
+// queryResult is the outcome of one unique query.
+type queryResult struct {
+	result thanos.Result
+	err    error
+}
+
+// startQueries launches one query per unique (cluster, rendered query), up to
+// Concurrency at a time, and returns a future per key. Mappings that render
+// identical PromQL therefore cost one round trip between them. Each future
+// has a buffer of one, so a caller that stops early still lets the goroutine
+// finish and exit.
+func (e *Engine) startQueries(ctx context.Context, preps []prepared, at time.Time) ([]chan queryResult, map[queryKey]int) {
+	index := make(map[queryKey]int)
+	var keys []queryKey
+	for _, p := range preps {
+		if p.step.m == nil || p.renderErr != nil {
+			continue
+		}
+		k := queryKey{p.step.c.Name, p.q}
+		if _, ok := index[k]; ok {
+			continue
+		}
+		index[k] = len(keys)
+		keys = append(keys, k)
+	}
+	futures := make([]chan queryResult, len(keys))
+	slots := make(chan struct{}, e.concurrency())
+	for i := range keys {
+		futures[i] = make(chan queryResult, 1)
+		go func(i int) {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			result, err := e.Querier.Query(ctx, keys[i].query, at)
+			futures[i] <- queryResult{result: result, err: err}
+		}(i)
+	}
+	return futures, index
+}
+
+// newOutcome fills the identifying fields of an Outcome.
+func newOutcome(s step) Outcome {
+	o := Outcome{DefinitionID: s.id, Cluster: s.c.Name}
+	if s.m != nil {
+		o.DefinitionID = s.m.DefinitionID
+		o.Name = s.m.Name
+	}
+	return o
+}
+
+// evaluatePrepared validates and projects one step against its shared query
+// result.
+func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, qr queryResult) (Outcome, error) {
+	o := newOutcome(p.step)
+	m, c := p.step.m, p.step.c
 	reject := func(code Code, detail string) {
-		o.rejections = append(o.rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
+		o.Rejections = append(o.Rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
 	}
 	note := func(code Code, detail string) {
-		o.diagnostics = append(o.diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
+		o.Diagnostics = append(o.Diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
 	}
 
-	q, err := render.Render(m, c, e.Render)
-	if err != nil {
-		reject(renderCode(err), err.Error())
-		return o, nil
-	}
-	qr, err := e.Querier.Query(ctx, q, req.At)
-	if err != nil {
+	if qr.err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return o, ctxErr
 		}
-		reject(CodeQueryFailed, err.Error())
+		reject(CodeQueryFailed, qr.err.Error())
 		return o, nil
 	}
-	for _, w := range qr.Warnings {
+	for _, w := range qr.result.Warnings {
 		note(CodeQueryWarning, w)
 	}
-	if len(qr.Samples) == 0 {
+	if len(qr.result.Samples) == 0 {
 		reject(CodeDataUnavailable, "query returned no series")
 		return o, nil
 	}
-	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), qr.Samples, e.Units)
+	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), qr.result.Samples, e.Units)
 	for _, d := range diags {
 		note(Code(d.Code), d.Message)
 	}
@@ -297,62 +396,75 @@ func (e *Engine) evaluateOne(ctx context.Context, req Request, m *catalog.Mappin
 		reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
 		return o, nil
 	}
-	o.records = recs
+	o.Records = recs
 	return o, nil
 }
 
-// evaluateRange serves req as a range read over req.Range. Range reads run in
-// request order; Concurrency bounds only the instant path.
-func (e *Engine) evaluateRange(ctx context.Context, req Request) (Result, error) {
-	var res Result
+// concurrency returns the number of queries to run at once.
+func (e *Engine) concurrency() int {
+	if e.Concurrency < 1 {
+		return 1
+	}
+	return e.Concurrency
+}
+
+// streamRange is the range-read side of EvaluateStream. One Outcome per
+// (mapping, cluster) holds every grid record for that pair.
+func (e *Engine) streamRange(ctx context.Context, req Request, yield func(Outcome, error) bool) {
 	grid, err := req.Range.grid()
 	if err != nil {
-		return Result{}, err
+		yield(Outcome{}, err)
+		return
 	}
 	rq, ok := e.Querier.(thanos.RangeQuerier)
 	if !ok {
 		for _, id := range req.DefinitionIDs {
-			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeUnsupported, Detail: "querier does not support range reads"})
+			o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeUnsupported, Detail: "querier does not support range reads"}}}
+			if !yield(o, nil) {
+				return
+			}
 		}
-		return res, nil
+		return
 	}
 	if len(req.Clusters) == 0 {
 		for _, id := range req.DefinitionIDs {
-			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"})
+			o := Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeEmptyScope, Detail: "no clusters in scope"}}}
+			if !yield(o, nil) {
+				return
+			}
 		}
-		return res, nil
+		return
 	}
 	for _, id := range req.DefinitionIDs {
 		m, ok := e.Catalog.ByID(id)
 		if !ok {
-			res.Rejections = append(res.Rejections, Rejection{DefinitionID: id, Code: CodeUnknownDefinition})
+			if !yield(Outcome{DefinitionID: id, Rejections: []Rejection{{DefinitionID: id, Code: CodeUnknownDefinition}}}, nil) {
+				return
+			}
 			continue
 		}
 		for _, c := range req.Clusters {
 			if err := ctx.Err(); err != nil {
-				return res, err
+				yield(Outcome{}, err)
+				return
 			}
 			o, err := e.evaluateRangeOne(ctx, req, rq, m, c, grid)
-			if err != nil {
-				return res, err
+			if !yield(o, err) || err != nil {
+				return
 			}
-			res.Rejections = append(res.Rejections, o.rejections...)
-			res.Diagnostics = append(res.Diagnostics, o.diagnostics...)
-			res.Records = append(res.Records, o.records...)
 		}
 	}
-	return res, nil
 }
 
 // evaluateRangeOne queries one mapping over the grid and emits one record per
 // series per grid step that has a sample.
-func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.RangeQuerier, m *catalog.Mapping, c scope.Cluster, grid []time.Time) (outcome, error) {
-	var o outcome
+func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.RangeQuerier, m *catalog.Mapping, c scope.Cluster, grid []time.Time) (Outcome, error) {
+	o := newOutcome(step{m: m, c: c})
 	reject := func(code Code, detail string) {
-		o.rejections = append(o.rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
+		o.Rejections = append(o.Rejections, Rejection{m.DefinitionID, m.Name, c.Name, code, detail})
 	}
 	note := func(code Code, detail string) {
-		o.diagnostics = append(o.diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
+		o.Diagnostics = append(o.Diagnostics, Diagnostic{m.DefinitionID, m.Name, c.Name, code, detail})
 	}
 
 	q, err := render.Render(m, c, e.Render)
@@ -403,7 +515,7 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 		for _, u := range unresolved {
 			note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
 		}
-		o.records = append(o.records, recs...)
+		o.Records = append(o.Records, recs...)
 	}
 
 	for j, ms := range matrix {
@@ -411,7 +523,7 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 			note(CodeDataUnavailable, fmt.Sprintf("series %v missing %d of %d grid points", ms.Labels, gaps[j], len(grid)))
 		}
 	}
-	if len(o.records) == 0 {
+	if len(o.Records) == 0 {
 		reject(CodeNoSeriesResolved, "no grid step produced a record")
 	}
 	return o, nil
