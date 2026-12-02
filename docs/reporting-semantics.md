@@ -45,7 +45,7 @@ Rejections are about the whole measure on one cluster. Diagnostics are mostly ab
 | Code | Trigger | Scope | Effect on records | Proposed SMO behavior |
 |---|---|---|---|---|
 | `QUERY_WARNING` | `evaluatePrepared` / `evaluateRangeOne`: Thanos returned warnings, for example a partial response when `AllowPartialResponse` is on | measure | records still reported | mark the measure's records `isSuspect: true` (a proposal; rosetta doesn't do this today), or report a `PARTIAL` status |
-| `UNRESOLVED_IDENTITY` | `project.Project`: one series matched no inventory resource (resultHandling `unresolvedResourceIdentity`: "omit and record diagnostic") | series | that series omitted | omit. Count in job status |
+| `UNRESOLVED_IDENTITY` | `project.Project`: one series matched no inventory resource (resultHandling `unresolvedResourceIdentity`: "omit and record diagnostic"). With `inventory.Resolver`, this includes a series whose `clusterID` differs from the resolved `nodeClusterId`; the detail then shows the `clusterID` | series | that series omitted | omit. Count in job status |
 | `DATA_UNAVAILABLE` (as a diagnostic) | `evaluateRangeOne`: a range read where a grid step or a series has gaps | grid step or series | missing steps produce no record, never a zero | omit the steps. The record count per interval shows the gap |
 | `NON_FINITE_VALUE` | `validate.NormalizeWith`: a NaN or ±Inf sample (resultHandling `nonFiniteValues`) | series | series omitted | omit. If every series is non-finite, the measure becomes `DATA_UNAVAILABLE` |
 | `MISSING_IDENTITY_LABEL` | `validate.NormalizeWith`: the series lacks a `resourceIdentityLabels` label | series | series omitted | omit. Count in job status. This is a catalog or collector bug, not an SMO concern |

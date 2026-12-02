@@ -132,3 +132,24 @@ func TestNormalizeDeclaredDimensionMissingOnSeries(t *testing.T) {
 		t.Errorf("dimensions = %v", got[0].Dimensions)
 	}
 }
+
+// clusterID is carried beside the identity, and a forwarded copy without it
+// does not hide the copy that has it.
+func TestNormalizeKeepsClusterID(t *testing.T) {
+	newer := sample(3, "cluster", "c", "instance", "n1")
+	newer.Timestamp = t0.Add(time.Minute)
+	got, _, err := Normalize(nodeMapping, "count", []thanos.Sample{
+		sample(3, "cluster", "c", "instance", "n1", "clusterID", "uuid-1"),
+		newer,
+		sample(4, "cluster", "c", "instance", "n2"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].ClusterID != "uuid-1" || got[1].ClusterID != "" {
+		t.Fatalf("got %+v, want clusterID uuid-1 on n1 only", got)
+	}
+	if _, ok := got[0].Identity[ClusterIDLabel]; ok {
+		t.Errorf("clusterID leaked into the identity: %v", got[0].Identity)
+	}
+}

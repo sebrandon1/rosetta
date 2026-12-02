@@ -15,10 +15,13 @@ import (
 	"github.com/sebrandon1/rosetta/thanos"
 )
 
+// ClusterIDLabel is ACM's forwarding label holding the managed cluster ID.
+const ClusterIDLabel = "clusterID"
+
 // ForwardingLabels are added by ACM forwarding and Thanos. They are never
 // identity or dimensions. pod, namespace, container, job and service are
 // deliberately not here: for many metrics they're real dimensions.
-var ForwardingLabels = []string{"__name__", "receive", "tenant_id", "prometheus", "clusterID", "clusterType"}
+var ForwardingLabels = []string{"__name__", "receive", "tenant_id", "prometheus", ClusterIDLabel, "clusterType"}
 
 // ErrAmbiguousSeries means two series share identity and dimensions but
 // disagree on value. Per resultHandling.multipleSeriesPerIdentityAndDimensions,
@@ -33,6 +36,10 @@ type Series struct {
 	Timestamp  time.Time
 	// Suspect is set when the value is outside the plausible range for its unit.
 	Suspect bool
+	// ClusterID is the series' ACM "clusterID" forwarding label, or "" when no
+	// copy of the series carried one. It is never part of the identity or a
+	// dimension; resolvers may use it only to cross-check the cluster name.
+	ClusterID string
 	// ReportedUnit is the unit the value is known to be in: the conversion
 	// target, or the source unit when a percent series turns out to hold
 	// ratios. It is empty when the unit was not asserted.
@@ -110,7 +117,7 @@ func NormalizeWith(m *catalog.Mapping, unit string, samples []thanos.Sample, opt
 			diags = append(diags, Diagnostic{DiagMissingID, fmt.Sprintf("missing %s on %s", strings.Join(missing, ","), labelString(s.Labels))})
 			continue
 		}
-		ser := Series{Identity: id, Dimensions: dimensions(m, s.Labels), Value: s.Value, Timestamp: s.Timestamp}
+		ser := Series{Identity: id, Dimensions: dimensions(m, s.Labels), Value: s.Value, Timestamp: s.Timestamp, ClusterID: s.Labels[ClusterIDLabel]}
 		k := labelString(id) + labelString(ser.Dimensions)
 		if _, seen := groups[k]; !seen {
 			order = append(order, k)
@@ -129,7 +136,14 @@ func NormalizeWith(m *catalog.Mapping, unit string, samples []thanos.Sample, opt
 			}
 			diags = append(diags, Diagnostic{DiagDeduplicated, fmt.Sprintf("%d equal series for %s", len(g), k)})
 		}
-		out = append(out, slices.MaxFunc(g, func(a, b Series) int { return a.Timestamp.Compare(b.Timestamp) }))
+		latest := slices.MaxFunc(g, func(a, b Series) int { return a.Timestamp.Compare(b.Timestamp) })
+		if latest.ClusterID == "" {
+			// A copy forwarded without the label must not hide one that has it.
+			if i := slices.IndexFunc(g, func(s Series) bool { return s.ClusterID != "" }); i >= 0 {
+				latest.ClusterID = g[i].ClusterID
+			}
+		}
+		out = append(out, latest)
 	}
 
 	out, unit, convDiags := applyConvention(unit, out, opts.Convention)

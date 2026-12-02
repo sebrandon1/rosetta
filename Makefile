@@ -2,7 +2,7 @@ GO ?= go
 COVERAGE_FILE := coverage.out
 COVERAGE_THRESHOLD ?= 80
 
-.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp presence
+.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp presence resolve
 
 all: fmt vet lint test
 
@@ -60,3 +60,10 @@ integration-ocp:
 presence:
 	@test -n "$$THANOS_URL" -a -n "$$CLUSTERS" || { echo "set THANOS_URL and CLUSTERS" >&2; exit 2; }
 	$(GO) run ./hack/presence $(PRESENCE_ARGS)
+
+# resolve evaluates the Tier-0 measures with the O2IMS inventory resolver and
+# reports how each series resolved (see docs/resolver-lab-2026-12.md).
+#   THANOS_URL=... O2IMS_URL=... O2IMS_TOKEN=... make resolve RESOLVE_ARGS="-physical"
+resolve:
+	@test -n "$$THANOS_URL" -a -n "$$O2IMS_URL" || { echo "set THANOS_URL and O2IMS_URL" >&2; exit 2; }
+	$(GO) run ./hack/resolve $(RESOLVE_ARGS)

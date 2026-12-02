@@ -77,3 +77,35 @@ func TestProjectAddsReportedUnit(t *testing.T) {
 		t.Error("input dimensions map was mutated")
 	}
 }
+
+// recordingResolver remembers the identities it was asked to resolve.
+type recordingResolver struct{ ids []map[string]string }
+
+func (r *recordingResolver) Resolve(_ context.Context, _ string, id map[string]string) (Resource, bool, error) {
+	r.ids = append(r.ids, id)
+	return Resource{}, false, nil
+}
+
+// The series clusterID reaches the resolver and the unresolved report, and
+// the series identity itself is left alone.
+func TestProjectPassesClusterID(t *testing.T) {
+	m := &catalog.Mapping{Class: catalog.ClassNodeCluster}
+	ident := map[string]string{"cluster": "c"}
+	r := &recordingResolver{}
+	_, unresolved, err := Project(context.Background(), r, "", m, []validate.Series{
+		{Identity: ident, ClusterID: "uuid-1"},
+		{Identity: map[string]string{"cluster": "d"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.ids[0][validate.ClusterIDLabel] != "uuid-1" || unresolved[0].Identity[validate.ClusterIDLabel] != "uuid-1" {
+		t.Errorf("resolver saw %v, unresolved %v; want clusterID uuid-1", r.ids[0], unresolved[0].Identity)
+	}
+	if _, ok := r.ids[1][validate.ClusterIDLabel]; ok {
+		t.Errorf("series without clusterID got one: %v", r.ids[1])
+	}
+	if _, ok := ident[validate.ClusterIDLabel]; ok {
+		t.Error("series identity was modified")
+	}
+}

@@ -66,4 +66,4 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 
 ## Out of scope (for now)
 
-Automatic presence guards (the on-demand `CheckPresence` is supported) and downsampled reads. Range reads themselves are supported. Subscriptions and reporting. A real inventory resolver. A verified user-workload source binding (see [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md)). Any change to oran-o2ims.
+Automatic presence guards (the on-demand `CheckPresence` is supported) and downsampled reads. Range reads themselves are supported. Subscriptions and reporting. A verified user-workload source binding (see [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md)). Any change to oran-o2ims.
