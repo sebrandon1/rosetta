@@ -208,8 +208,8 @@ func (e errRangeQuerier) Query(context.Context, string, time.Time) (thanos.Resul
 	return thanos.Result{}, e.err
 }
 
-func (e errRangeQuerier) QueryRange(context.Context, string, time.Time, time.Time, time.Duration) ([]thanos.Matrix, error) {
-	return nil, e.err
+func (e errRangeQuerier) QueryRange(context.Context, string, time.Time, time.Time, time.Duration) (thanos.RangeResult, error) {
+	return thanos.RangeResult{}, e.err
 }
 
 // emptyMatrix is a valid matrix response with no series.
@@ -325,8 +325,9 @@ func (f rangeFunc) Query(context.Context, string, time.Time) (thanos.Result, err
 	return thanos.Result{}, errors.New("rangeFunc only supports range reads")
 }
 
-func (f rangeFunc) QueryRange(context.Context, string, time.Time, time.Time, time.Duration) ([]thanos.Matrix, error) {
-	return f()
+func (f rangeFunc) QueryRange(context.Context, string, time.Time, time.Time, time.Duration) (thanos.RangeResult, error) {
+	m, err := f()
+	return thanos.RangeResult{Series: m}, err
 }
 
 // errResolver fails every resolution, standing in for an unreachable inventory.
@@ -616,5 +617,62 @@ func TestEvaluateRangeStreamMatchesEvaluate(t *testing.T) {
 	}
 	if len(outcomes[0].Records)+len(outcomes[1].Records) != 9 {
 		t.Errorf("records = %d, want 9", len(outcomes[0].Records)+len(outcomes[1].Records))
+	}
+}
+
+// rangeResultFunc adapts a function returning a full RangeResult, so a test
+// can return warnings alongside (or instead of) series.
+type rangeResultFunc func() (thanos.RangeResult, error)
+
+func (f rangeResultFunc) Query(context.Context, string, time.Time) (thanos.Result, error) {
+	return thanos.Result{}, errors.New("rangeResultFunc only supports range reads")
+}
+
+func (f rangeResultFunc) QueryRange(context.Context, string, time.Time, time.Time, time.Duration) (thanos.RangeResult, error) {
+	return f()
+}
+
+// Warnings returned with a range response (for example a partial response)
+// surface as QUERY_WARNING diagnostics, whether or not series came back.
+func TestEvaluateRangeQueryWarning(t *testing.T) {
+	c := defaultCatalog(t)
+	m := clusterCPU(t, c)
+	start := time.Unix(1796072400, 0).UTC()
+
+	for _, tc := range []struct {
+		name       string
+		series     []thanos.Matrix
+		wantRecs   int
+		wantReject Code
+	}{
+		{name: "with series", series: onePointMatrix(start), wantRecs: 1},
+		{name: "no series", series: nil, wantReject: CodeDataUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			eng := rangeEngine(t, c, rangeResultFunc(func() (thanos.RangeResult, error) {
+				return thanos.RangeResult{Series: tc.series, Warnings: []string{"store unavailable"}}, nil
+			}))
+			req := request(m.DefinitionID)
+			req.Range = &Range{Start: start, End: start, Step: time.Minute}
+			res, err := eng.Evaluate(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var warned bool
+			for _, d := range res.Diagnostics {
+				if d.Code == CodeQueryWarning && d.Detail == "store unavailable" {
+					warned = true
+				}
+			}
+			if !warned {
+				t.Errorf("diagnostics = %+v, want QUERY_WARNING", res.Diagnostics)
+			}
+			if len(res.Records) != tc.wantRecs {
+				t.Errorf("records = %d, want %d", len(res.Records), tc.wantRecs)
+			}
+			if tc.wantReject != "" && (len(res.Rejections) != 1 || res.Rejections[0].Code != tc.wantReject) {
+				t.Errorf("rejections = %+v, want one %s", res.Rejections, tc.wantReject)
+			}
+		})
 	}
 }

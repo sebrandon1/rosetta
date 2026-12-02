@@ -11,6 +11,7 @@ in the `integration` package behind the `integration` build tag, so the normal
 | `TestConformanceQueries` | kind, OCP | every rendered catalog measure is accepted by the live query API (empty result = success, `thanos.ErrQuery` = failure) |
 | `TestConformanceRange` | kind, OCP | the same queries through `QueryRange` with a `render.PresenceGuard` wrapper |
 | `TestSeededEvaluateExactRecords` | kind | exact `PerformanceMeasurementRecord`s from synthetic series, plus a deliberate `DATA_UNAVAILABLE` rejection |
+| `TestResolutionModes` | kind, OCP | one cluster-scoped catalog query, instant and range (6h), under every `max_source_resolution` × `partial_response` combination; logs series, points and warnings per mode |
 | `TestOCPTLSClient` | OCP | the real `thanos-querier` path: TLS (skip-verify) + bearer token |
 
 Vanilla kind and plain OpenShift do not add a `cluster` label to series, so the
@@ -48,6 +49,8 @@ make integration
 | `ROSETTA_INTEGRATION_SEED` | `0` | enables the seeded end-to-end test |
 | `ROSETTA_INTEGRATION_QUERY_TIMEOUT` | `30s` | per-query timeout |
 | `ROSETTA_INTEGRATION_CONCURRENCY` | `8` | query worker count |
+| `ROSETTA_INTEGRATION_RESOLUTION` | unset (`0s`) | `max_source_resolution` for every test client, e.g. `auto` |
+| `ROSETTA_INTEGRATION_PARTIAL_RESPONSE` | `0` | `1` sends `partial_response=true` |
 
 ## Seeded measure
 

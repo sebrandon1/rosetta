@@ -472,7 +472,7 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 		o.reject(renderCode(err), err.Error())
 		return o, nil
 	}
-	matrix, err := rq.QueryRange(ctx, q, grid[0], grid[len(grid)-1], req.Range.Step)
+	rr, err := rq.QueryRange(ctx, q, grid[0], grid[len(grid)-1], req.Range.Step)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return o, ctxErr
@@ -480,6 +480,10 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 		o.reject(CodeQueryFailed, err.Error())
 		return o, nil
 	}
+	for _, w := range rr.Warnings {
+		o.note(CodeQueryWarning, w)
+	}
+	matrix := rr.Series
 	if len(matrix) == 0 {
 		o.reject(CodeDataUnavailable, "query returned no series")
 		return o, nil
