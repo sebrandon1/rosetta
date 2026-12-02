@@ -23,7 +23,7 @@ measure IDs + cluster scope
  render                   fill ${scope}, ${sourceScope}, ${counterWindow}; one cluster per query
         │
         ▼
- thanos                   instant query: raw resolution, no partial responses
+ thanos                   instant query: raw resolution, no partial responses (configurable)
         │
         ▼
  validate                 the PR's resultHandling rules: dimensions, dedupe, ambiguity, unit range

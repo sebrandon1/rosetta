@@ -39,7 +39,14 @@ type Querier interface {
 // RangeQuerier runs a query over an interval. Clients that implement it can
 // serve range reads; a Querier that does not is rejected by the engine.
 type RangeQuerier interface {
-	QueryRange(ctx context.Context, promql string, start, end time.Time, step time.Duration) ([]Matrix, error)
+	QueryRange(ctx context.Context, promql string, start, end time.Time, step time.Duration) (RangeResult, error)
+}
+
+// RangeResult is a range query result. Warnings carries the API's warnings
+// (for example a partial response) so they are not lost for range reads.
+type RangeResult struct {
+	Series   []Matrix
+	Warnings []string
 }
 
 // Matrix is one series from a range query.
@@ -60,6 +67,15 @@ type Client struct {
 	MaxResponseBytes int64
 	// Retry tunes retries of transient failures (429, 5xx, transport errors).
 	Retry []retry.HTTPOption
+	// MaxSourceResolution is sent as max_source_resolution. Empty means "0s"
+	// (raw data only). "auto" lets Thanos pick downsampled blocks for long
+	// ranges; a duration such as "5m" or "1h" caps the resolution used.
+	MaxSourceResolution string
+	// AllowPartialResponse, when true, sends partial_response=true. When false
+	// (the default), a missing store fails the query rather than silently
+	// dropping series. Partial answers still carry warnings, which the engine
+	// reports as QUERY_WARNING diagnostics.
+	AllowPartialResponse bool
 }
 
 // NewClient builds a Client whose HTTP client comes from httpx.NewHTTPClient.
@@ -67,37 +83,72 @@ func NewClient(baseURL, token string, opts httpx.Options) *Client { //nolint:goc
 	return &Client{BaseURL: baseURL, Token: token, HTTP: httpx.NewHTTPClient(opts)}
 }
 
-// Query implements Querier. It asks Thanos for raw (non-downsampled) data and
-// to fail rather than return a partial response, so a missing store can't
-// silently drop series. Transient failures are retried.
+// ErrInvalidResolution is returned when MaxSourceResolution is not "",
+// "auto" or a non-negative duration. No request is sent.
+var ErrInvalidResolution = errors.New("invalid max_source_resolution")
+
+// Query implements Querier. By default it asks Thanos for raw
+// (non-downsampled) data and to fail rather than return a partial response,
+// so a missing store can't silently drop series; see MaxSourceResolution and
+// AllowPartialResponse. Transient failures are retried.
 func (c *Client) Query(ctx context.Context, promql string, at time.Time) (Result, error) {
-	body, err := c.get(ctx, "query", map[string]string{
-		"query":                 promql,
-		"time":                  formatTime(at),
-		"partial_response":      "false",
-		"max_source_resolution": "0s",
-	})
+	params, err := c.commonParams(promql)
+	if err != nil {
+		return Result{}, err
+	}
+	params["time"] = formatTime(at)
+	body, err := c.get(ctx, "query", params)
 	if err != nil {
 		return Result{}, err
 	}
 	return Parse(body)
 }
 
-// QueryRange implements RangeQuerier against the /api/v1/query_range endpoint.
-func (c *Client) QueryRange(ctx context.Context, promql string, start, end time.Time, step time.Duration) ([]Matrix, error) {
-	body, err := c.get(ctx, "query_range", map[string]string{
-		"query":                 promql,
-		"start":                 formatTime(start),
-		"end":                   formatTime(end),
-		"step":                  strconv.FormatFloat(step.Seconds(), 'f', 3, 64),
-		"partial_response":      "false",
-		"max_source_resolution": "0s",
-	})
+// QueryRange implements RangeQuerier against the /api/v1/query_range endpoint,
+// with the same resolution and partial-response settings as Query.
+func (c *Client) QueryRange(ctx context.Context, promql string, start, end time.Time, step time.Duration) (RangeResult, error) {
+	params, err := c.commonParams(promql)
 	if err != nil {
+		return RangeResult{}, err
+	}
+	params["start"] = formatTime(start)
+	params["end"] = formatTime(end)
+	params["step"] = strconv.FormatFloat(step.Seconds(), 'f', 3, 64)
+	body, err := c.get(ctx, "query_range", params)
+	if err != nil {
+		return RangeResult{}, err
+	}
+	return ParseRange(body)
+}
+
+// commonParams returns the parameters shared by instant and range queries, so
+// the two paths cannot drift apart. It validates MaxSourceResolution first.
+func (c *Client) commonParams(promql string) (map[string]string, error) {
+	res := c.MaxSourceResolution
+	if res == "" {
+		res = "0s"
+	}
+	if err := validResolution(res); err != nil {
 		return nil, err
 	}
-	m, _, err := ParseRange(body)
-	return m, err
+	return map[string]string{
+		"query":                 promql,
+		"partial_response":      strconv.FormatBool(c.AllowPartialResponse),
+		"max_source_resolution": res,
+	}, nil
+}
+
+// validResolution accepts "auto" or a non-negative Go duration ("0s", "5m",
+// "1h"). Prometheus-only units such as "1d" are rejected.
+func validResolution(s string) error {
+	if s == "auto" {
+		return nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil || d < 0 {
+		return fmt.Errorf("%w: %q (want \"auto\" or a non-negative duration such as \"0s\", \"5m\", \"1h\")", ErrInvalidResolution, s)
+	}
+	return nil
 }
 
 // get runs one API request and returns the response body on a 200.
@@ -225,13 +276,11 @@ func Parse(body []byte) (Result, error) {
 	return out, nil
 }
 
-// ParseRange decodes a Prometheus HTTP API range query response body. The
-// warnings are returned alongside the series because a matrix response has no
-// other place to carry them.
-func ParseRange(body []byte) ([]Matrix, []string, error) {
+// ParseRange decodes a Prometheus HTTP API range query response body.
+func ParseRange(body []byte) (RangeResult, error) {
 	r, err := decodeResponse[rangeSeries](body, "matrix")
 	if err != nil {
-		return nil, nil, err
+		return RangeResult{}, err
 	}
 	out := make([]Matrix, 0, len(r.Data.Result))
 	for _, s := range r.Data.Result {
@@ -239,11 +288,11 @@ func ParseRange(body []byte) ([]Matrix, []string, error) {
 		for _, pair := range s.Values {
 			sample, err := decodePoint(s.Metric, pair)
 			if err != nil {
-				return nil, nil, err
+				return RangeResult{}, err
 			}
 			m.Points = append(m.Points, sample)
 		}
 		out = append(out, m)
 	}
-	return out, r.Warnings, nil
+	return RangeResult{Series: out, Warnings: r.Warnings}, nil
 }

@@ -235,10 +235,11 @@ const matrixBody = `{"status":"success","warnings":["w"],"data":{"resultType":"m
  {"metric":{"cluster":"spoke-2"},"values":[]}]}}`
 
 func TestParseRange(t *testing.T) {
-	m, warnings, err := ParseRange([]byte(matrixBody))
+	rr, err := ParseRange([]byte(matrixBody))
 	if err != nil {
 		t.Fatal(err)
 	}
+	m, warnings := rr.Series, rr.Warnings
 	if len(m) != 2 || len(m[0].Points) != 2 || m[0].Points[1].Value != 1 {
 		t.Fatalf("matrix = %+v", m)
 	}
@@ -262,7 +263,7 @@ func TestParseRangeErrors(t *testing.T) {
 		"bad value": `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{},"values":[[1,2]]}]}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, _, err := ParseRange([]byte(body)); err == nil {
+			if _, err := ParseRange([]byte(body)); err == nil {
 				t.Fatal("expected an error")
 			}
 		})
@@ -283,12 +284,15 @@ func TestClientQueryRange(t *testing.T) {
 	c := NewClient(srv.URL, "", httpx.Options{})
 	start := time.Unix(100, 0)
 	end := time.Unix(160, 0)
-	m, err := c.QueryRange(context.Background(), "up", start, end, 15*time.Second)
+	rr, err := c.QueryRange(context.Background(), "up", start, end, 15*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m) != 2 {
-		t.Fatalf("series = %d", len(m))
+	if len(rr.Series) != 2 {
+		t.Fatalf("series = %d", len(rr.Series))
+	}
+	if len(rr.Warnings) != 1 || rr.Warnings[0] != "w" {
+		t.Errorf("warnings = %v, want [w]", rr.Warnings)
 	}
 	if gotPath != "/api/v1/query_range" {
 		t.Errorf("path = %s", gotPath)
@@ -303,9 +307,12 @@ func TestClientQueryRange(t *testing.T) {
 
 func TestFixtureQueryRange(t *testing.T) {
 	f := Fixture{"up": []byte(matrixBody)}
-	m, err := f.QueryRange(context.Background(), "up", time.Time{}, time.Time{}, time.Minute)
-	if err != nil || len(m) != 2 {
-		t.Fatalf("m = %+v err = %v", m, err)
+	rr, err := f.QueryRange(context.Background(), "up", time.Time{}, time.Time{}, time.Minute)
+	if err != nil || len(rr.Series) != 2 {
+		t.Fatalf("rr = %+v err = %v", rr, err)
+	}
+	if len(rr.Warnings) != 1 || rr.Warnings[0] != "w" {
+		t.Errorf("warnings = %v, want [w]", rr.Warnings)
 	}
 	if _, err := f.QueryRange(context.Background(), "down", time.Time{}, time.Time{}, time.Minute); !errors.Is(err, ErrNoFixture) {
 		t.Errorf("err = %v, want ErrNoFixture", err)
@@ -339,5 +346,128 @@ func TestClientRejectsBadURL(t *testing.T) {
 	c := &Client{BaseURL: "http://[::1"}
 	if _, err := c.Query(context.Background(), "up", time.Now()); err == nil {
 		t.Fatal("expected an error for an unparseable base URL")
+	}
+}
+
+// writeBodyFor answers an instant query with okBody and a range query with
+// matrixBody.
+func writeBodyFor(w http.ResponseWriter, r *http.Request) {
+	body := okBody
+	if strings.HasSuffix(r.URL.Path, "query_range") {
+		body = matrixBody
+	}
+	_, _ = w.Write([]byte(body))
+}
+
+// A zero-value Client sends exactly the request it always has: raw data and
+// no partial responses.
+func TestClientZeroValueRequestUnchanged(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.URL.Path+"?"+r.URL.RawQuery)
+		writeBodyFor(w, r)
+	}))
+	defer srv.Close()
+
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	if _, err := c.Query(context.Background(), "up", time.Unix(100, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.QueryRange(context.Background(), "up", time.Unix(100, 0), time.Unix(160, 0), 15*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"/api/v1/query?max_source_resolution=0s&partial_response=false&query=up&time=100.000",
+		"/api/v1/query_range?end=160.000&max_source_resolution=0s&partial_response=false&query=up&start=100.000&step=15.000",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("requests = %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("request %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}
+
+// Both endpoints send the configured resolution and partial-response setting.
+func TestClientResolutionParams(t *testing.T) {
+	var gotRes, gotPartial string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		gotRes, gotPartial = q.Get("max_source_resolution"), q.Get("partial_response")
+		writeBodyFor(w, r)
+	}))
+	defer srv.Close()
+
+	calls := map[string]func(*Client) error{
+		"query": func(c *Client) error {
+			_, err := c.Query(context.Background(), "up", time.Unix(100, 0))
+			return err
+		},
+		"query_range": func(c *Client) error {
+			_, err := c.QueryRange(context.Background(), "up", time.Unix(100, 0), time.Unix(160, 0), time.Minute)
+			return err
+		},
+	}
+	for endpoint, call := range calls {
+		for _, tc := range []struct{ res, wantRes string }{
+			{"", "0s"}, {"0s", "0s"}, {"auto", "auto"}, {"5m", "5m"}, {"1h", "1h"},
+		} {
+			for _, partial := range []bool{false, true} {
+				gotRes, gotPartial = "", ""
+				c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), MaxSourceResolution: tc.res, AllowPartialResponse: partial}
+				if err := call(c); err != nil {
+					t.Fatalf("%s res=%q partial=%v: %v", endpoint, tc.res, partial, err)
+				}
+				wantPartial := "false"
+				if partial {
+					wantPartial = "true"
+				}
+				if gotRes != tc.wantRes || gotPartial != wantPartial {
+					t.Errorf("%s res=%q partial=%v: sent res=%q partial=%q", endpoint, tc.res, partial, gotRes, gotPartial)
+				}
+			}
+		}
+	}
+}
+
+// An invalid resolution fails before any request reaches the server.
+func TestClientInvalidResolution(t *testing.T) {
+	var requests int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		_, _ = w.Write([]byte(okBody))
+	}))
+	defer srv.Close()
+
+	for _, res := range []string{"1d", "-5m", "fast", "AUTO"} {
+		c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), MaxSourceResolution: res}
+		if _, err := c.Query(context.Background(), "up", time.Unix(100, 0)); !errors.Is(err, ErrInvalidResolution) {
+			t.Errorf("Query res=%q: err = %v, want ErrInvalidResolution", res, err)
+		}
+		if _, err := c.QueryRange(context.Background(), "up", time.Unix(100, 0), time.Unix(160, 0), time.Minute); !errors.Is(err, ErrInvalidResolution) {
+			t.Errorf("QueryRange res=%q: err = %v, want ErrInvalidResolution", res, err)
+		}
+	}
+	if requests != 0 {
+		t.Errorf("server saw %d requests, want 0", requests)
+	}
+}
+
+// A malformed range body is an error from the client and the fixture alike.
+func TestQueryRangeDecodeError(t *testing.T) {
+	bad := `{"status":"success","data":{"resultType":"vector","result":[]}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(bad))
+	}))
+	defer srv.Close()
+
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	if _, err := c.QueryRange(context.Background(), "up", time.Unix(0, 0), time.Unix(60, 0), time.Second); !errors.Is(err, ErrQuery) {
+		t.Errorf("client err = %v, want ErrQuery", err)
+	}
+	if _, err := (Fixture{"up": []byte(bad)}).QueryRange(context.Background(), "up", time.Time{}, time.Time{}, time.Minute); !errors.Is(err, ErrQuery) {
+		t.Errorf("fixture err = %v, want ErrQuery", err)
 	}
 }

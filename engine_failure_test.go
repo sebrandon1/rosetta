@@ -49,6 +49,9 @@ func TestEvaluateFailurePaths(t *testing.T) {
 		{"all values non-finite", stubQuerier{res: thanos.Result{Samples: []thanos.Sample{{Labels: clusterSample.Labels, Value: nan()}}}}, good, "spoke-1", CodeDataUnavailable, "NON_FINITE_VALUE"},
 		{"resolver error", stubQuerier{res: thanos.Result{Samples: []thanos.Sample{clusterSample}}}, erroringResolver{}, "spoke-1", CodeResolverFailed, ""},
 		{"blank cluster name", stubQuerier{}, good, "", CodeEmptyScope, ""},
+		// The URL is unreachable, so the expected rejection proves the bad
+		// resolution is caught before any request is sent.
+		{"invalid resolution", &thanos.Client{BaseURL: "http://127.0.0.1:1", MaxSourceResolution: "1d"}, good, "spoke-1", CodeQueryFailed, ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,6 +64,9 @@ func TestEvaluateFailurePaths(t *testing.T) {
 			}
 			if len(res.Records) != 0 || len(res.Rejections) != 1 || res.Rejections[0].Code != tc.wantCode {
 				t.Fatalf("records=%d rejections=%+v, want one %s", len(res.Records), res.Rejections, tc.wantCode)
+			}
+			if tc.name == "invalid resolution" && !strings.Contains(res.Rejections[0].Detail, "invalid max_source_resolution") {
+				t.Errorf("detail = %q, want the resolution error", res.Rejections[0].Detail)
 			}
 			if tc.wantDiag != "" && (len(res.Diagnostics) == 0 || res.Diagnostics[0].Code != tc.wantDiag) {
 				t.Errorf("diagnostics = %+v, want %s", res.Diagnostics, tc.wantDiag)

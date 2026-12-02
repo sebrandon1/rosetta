@@ -24,6 +24,8 @@ type config struct {
 	Seed         bool
 	QueryTimeout time.Duration
 	Concurrency  int
+	Resolution   string // thanos.Client.MaxSourceResolution
+	Partial      bool   // thanos.Client.AllowPartialResponse
 }
 
 func loadConfig() config {
@@ -37,6 +39,8 @@ func loadConfig() config {
 		Seed:         envBool("ROSETTA_INTEGRATION_SEED"),
 		QueryTimeout: envDuration("ROSETTA_INTEGRATION_QUERY_TIMEOUT", 30*time.Second),
 		Concurrency:  envInt("ROSETTA_INTEGRATION_CONCURRENCY", 8),
+		Resolution:   os.Getenv("ROSETTA_INTEGRATION_RESOLUTION"),
+		Partial:      envBool("ROSETTA_INTEGRATION_PARTIAL_RESPONSE"),
 	}
 }
 
@@ -49,7 +53,10 @@ func (c config) client() *thanos.Client {
 		// verification cannot succeed through a port-forward.
 		opts.TLSConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // local port-forward only
 	}
-	return thanos.NewClient(c.URL, c.Token, opts)
+	cl := thanos.NewClient(c.URL, c.Token, opts)
+	cl.MaxSourceResolution = c.Resolution
+	cl.AllowPartialResponse = c.Partial
+	return cl
 }
 
 // skipUnlessLive skips the test when no endpoint is configured.

@@ -52,14 +52,13 @@ func (f Fixture) Query(ctx context.Context, promql string, _ time.Time) (Result,
 
 // QueryRange implements RangeQuerier. It replays the same fixture entries as
 // Query, decoded as a matrix.
-func (f Fixture) QueryRange(ctx context.Context, promql string, _, _ time.Time, _ time.Duration) ([]Matrix, error) {
+func (f Fixture) QueryRange(ctx context.Context, promql string, _, _ time.Time, _ time.Duration) (RangeResult, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return RangeResult{}, err
 	}
 	body, err := f.body(promql)
 	if err != nil {
-		return nil, err
+		return RangeResult{}, err
 	}
-	m, _, err := ParseRange(body)
-	return m, err
+	return ParseRange(body)
 }
