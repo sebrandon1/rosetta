@@ -58,6 +58,7 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 | Guide | Description |
 |-------|-------------|
 | [Usage](docs/usage.md) | Evaluating, streaming, query sharing, and range reads |
+| [Reporting semantics](docs/reporting-semantics.md) | What each rejection and diagnostic code means, proposed SMO behavior, and the dimensions proposal |
 | [Packages](docs/packages.md) | What each package does and the design choices behind it |
 | [Catalog](docs/catalog.md) | Vendored catalog, overrides, coverage, and re-vendoring |
 | [Live integration](docs/integration.md) | Conformance and seeded end-to-end runs against real kind and OpenShift clusters |
