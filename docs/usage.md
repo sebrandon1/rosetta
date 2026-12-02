@@ -9,7 +9,7 @@ m, _ := cat.ByName(catalog.ClassNodeCluster, "clusterCpuCapacityCores")
 eng := &rosetta.Engine{
 	Catalog:  cat,
 	Querier:  &thanos.Client{BaseURL: thanosURL, HTTP: httpClient, Token: token},
-	Resolver: myInventory, // implements project.Resolver
+	Resolver: &inventory.Resolver{Lister: o2ims}, // or any project.Resolver
 	Render:   render.Options{SourceBindings: render.LegacyCollectorBindings()},
 }
 res, err := eng.Evaluate(ctx, rosetta.Request{
@@ -22,6 +22,29 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 // res.Rejections: why a measure produced nothing (DATA_UNAVAILABLE, AMBIGUOUS_SERIES, ...)
 // res.Diagnostics: non-fatal notes (deduplicated series, out-of-range values, ...)
 ```
+
+## Inventory resolver
+
+`inventory.Resolver` resolves series against a hub's O2IMS API:
+
+```go
+client := inventory.NewClient("https://o2ims.apps.<hub>", token, httpx.Options{})
+eng.Resolver = &inventory.Resolver{Lister: client} // TTL defaults to 60s
+```
+
+| Class | Resolves to | Unresolved (`ok=false`) when | Error when |
+|---|---|---|---|
+| NodeCluster | the NodeCluster whose `name` equals the `cluster` label | no NodeCluster has that name | two NodeClusters share the name (`inventory.ErrAmbiguous`, naming both IDs) |
+| KubernetesNode | the ClusterResource in that NodeCluster's `clusterResourceIds` whose `name` equals `instance`, or else `node` | no ClusterResource matches | two ClusterResources of the cluster share the name |
+| PhysicalServer | the inventory Resource that the ClusterResource's `resourceId` names | `resourceId` is empty or the nil UUID, is shared with another ClusterResource, or is in no resource pool | as for KubernetesNode |
+
+- When the series carries ACM's `clusterID` and it differs from the resolved `nodeClusterId`, the series is not resolved, and `Resolver.Stats()` counts the mismatch.
+- NodeClusters and ClusterResources are listed in full once per TTL, so a job over many clusters makes the same handful of requests as one over a single cluster. Resource pools are listed only when a PhysicalServer is resolved.
+- The O2IMS list endpoints aren't paged.
+- Set `Client.InventoryBaseURL` when the inventory API is reached separately from the cluster API, for example through two port-forwards.
+- The resolver is safe for concurrent use with `Engine.Concurrency`.
+
+`make resolve` runs the Tier-0 measures through it against a live hub. The lab run is in [resolver-lab-2026-12.md](resolver-lab-2026-12.md).
 
 ## Streaming and query sharing
 

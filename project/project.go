@@ -20,9 +20,11 @@ type Resource struct {
 
 // Resolver maps a series identity to an inventory resource.
 //
-// Identity always carries the cluster *name* (the "cluster" label). The
-// "clusterID" label is never used: series computed by hub rules don't have
-// it. Implementations look the cluster up by name in the inventory.
+// Identity always carries the cluster *name* (the "cluster" label), and
+// implementations look the cluster up by name in the inventory. When the
+// series carried ACM's "clusterID" label, Identity also has a "clusterID"
+// key. It is only a cross-check: series computed by hub rules don't have it,
+// so it must never be required.
 //
 // For class PhysicalServer, an implementation must follow the
 // ClusterResource -> Resource hosting edge and return ok=false unless the
@@ -56,12 +58,13 @@ func Project(ctx context.Context, r Resolver, jobID string, m *catalog.Mapping, 
 	var recs []Record
 	var unresolved []Unresolved
 	for _, s := range series {
-		res, ok, err := r.Resolve(ctx, m.Class, s.Identity)
+		id := resolveIdentity(s)
+		res, ok, err := r.Resolve(ctx, m.Class, id)
 		if err != nil {
-			return nil, nil, fmt.Errorf("resolve %s %v: %w", m.Class, s.Identity, err)
+			return nil, nil, fmt.Errorf("resolve %s %v: %w", m.Class, id, err)
 		}
 		if !ok {
-			unresolved = append(unresolved, Unresolved{Identity: s.Identity})
+			unresolved = append(unresolved, Unresolved{Identity: id})
 			continue
 		}
 		var dims map[string]string
@@ -84,6 +87,17 @@ func Project(ctx context.Context, r Resolver, jobID string, m *catalog.Mapping, 
 		})
 	}
 	return recs, unresolved, nil
+}
+
+// resolveIdentity is the identity passed to the resolver: the series identity
+// plus its clusterID, when it has one.
+func resolveIdentity(s validate.Series) map[string]string {
+	if s.ClusterID == "" {
+		return s.Identity
+	}
+	id := maps.Clone(s.Identity)
+	id[validate.ClusterIDLabel] = s.ClusterID
+	return id
 }
 
 // StaticResolver is an in-memory Resolver keyed by class and identity

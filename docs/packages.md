@@ -9,11 +9,12 @@
 | `thanos` | `Querier` interface, an HTTP client, and a fixture replayer for tests. |
 | `validate` | Applies the PR's dimension policy and `resultHandling` rules to the query results. |
 | `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
+| `inventory` | `Resolver` backed by the O2IMS cluster and inventory APIs: NodeCluster by name, node by ClusterResource name, PhysicalServer through `resourceId`. Lists are cached for 60s. |
 | `spoof` | Deterministic fake Thanos responses and an accept-anything resolver, so the whole catalog can run with no lab (used by tests and `rosetta demo`). |
 
 ## Choices worth reviewing
 
-- **Join on cluster name, not `clusterID`.** Series computed by hub rules don't carry `clusterID`. The `Resolver` looks clusters up by name.
+- **Join on cluster name, not `clusterID`.** Series computed by hub rules don't carry `clusterID`. The `Resolver` looks clusters up by name. When a series does carry `clusterID`, it is passed to the resolver as a cross-check only: `inventory.Resolver` drops the series if it differs from `nodeClusterId`. On the lab hub, all 332 checked series matched ([resolver-lab-2026-12.md](resolver-lab-2026-12.md)).
 - **Dimensions follow the PR's policy.** 245 mappings use `PRESERVE_ALL_REMAINING_LABELS`, so per-pod or per-device series are separate dimensions, not duplicates. Only ACM forwarding labels are dropped (`receive`, `tenant_id`, `prometheus`, `clusterID`, `clusterType`).
 - **Equal duplicates are merged, conflicting ones are rejected.** The same series forwarded twice (with and without a `prometheus` label) collapses into one when the values match. If the values differ, the mapping is rejected (`AMBIGUOUS_SERIES`).
 - **Units convert only on request.** Percent and ratio are mixed in the catalog. By default rosetta reports values as the source supplies them and flags percent values that look like ratios. Set `Engine.Units` to convert percent to ratio (or the reverse); converted records carry the resulting unit in `measurementDimensions["unit"]`.
