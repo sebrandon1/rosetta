@@ -1,0 +1,99 @@
+# Synthetic metrics for the seeded end-to-end test on kind + kube-prometheus.
+#
+# Each series carries the exact catalog metric name and an explicit "cluster"
+# label equal to ROSETTA_INTEGRATION_CLUSTER (default rosetta-kind), which
+# vanilla kind does not add. The ServiceMonitor sets honorLabels: true so the
+# exposed "cluster"/"instance" labels win over the scrape target's.
+#
+# Values must match the constants in integration/seeded_test.go.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rosetta-seed-metrics
+  namespace: monitoring
+data:
+  metrics.txt: |
+    # TYPE cluster:capacity_cpu_cores:sum gauge
+    cluster:capacity_cpu_cores:sum{cluster="rosetta-kind"} 16
+    # TYPE node_memory_MemTotal_bytes gauge
+    node_memory_MemTotal_bytes{cluster="rosetta-kind",instance="rosetta-worker-0"} 17179869184
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rosetta-seed-exporter
+  namespace: monitoring
+  labels:
+    app: rosetta-seed-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rosetta-seed-exporter
+  template:
+    metadata:
+      labels:
+        app: rosetta-seed-exporter
+    spec:
+      containers:
+        - name: nginx
+          # Pinned index digest for nginx:1.27-alpine.
+          image: mirror.gcr.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: metrics
+              mountPath: /usr/share/nginx/html
+          readinessProbe:
+            httpGet:
+              path: /metrics.txt
+              port: http
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      volumes:
+        - name: metrics
+          configMap:
+            name: rosetta-seed-metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rosetta-seed-exporter
+  namespace: monitoring
+  labels:
+    app: rosetta-seed-exporter
+spec:
+  selector:
+    app: rosetta-seed-exporter
+  ports:
+    - name: metrics
+      port: 9101
+      targetPort: http
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: rosetta-seed-exporter
+  namespace: monitoring
+  labels:
+    app: rosetta-seed-exporter
+spec:
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  selector:
+    matchLabels:
+      app: rosetta-seed-exporter
+  endpoints:
+    - port: metrics
+      path: /metrics.txt
+      interval: 5s
+      scrapeTimeout: 5s
+      # Required: keeps the exposed cluster/instance labels verbatim.
+      honorLabels: true

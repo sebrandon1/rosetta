@@ -2,7 +2,7 @@ GO ?= go
 COVERAGE_FILE := coverage.out
 COVERAGE_THRESHOLD ?= 80
 
-.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog
+.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp
 
 all: fmt vet lint test
 
@@ -41,3 +41,15 @@ update-golden:
 sync-catalog:
 	@test -n "$(REF)" || { echo "usage: make sync-catalog REF=<git ref> [REPO=<path>]"; exit 2; }
 	./hack/sync-catalog.sh "$(REF)" $(if $(REPO),--repo "$(REPO)")
+
+# Live integration tests (see docs/integration.md). Tagged, so the offline
+# targets above never compile them.
+integration:
+	@test -n "$$ROSETTA_INTEGRATION_URL" || { echo "set ROSETTA_INTEGRATION_URL; see docs/integration.md" >&2; exit 2; }
+	$(GO) test -tags=integration -count=1 -timeout=$${ROSETTA_INTEGRATION_TIMEOUT:-25m} ./integration/...
+
+integration-kind:
+	./hack/live-integration.sh kind
+
+integration-ocp:
+	./hack/live-integration.sh ocp
