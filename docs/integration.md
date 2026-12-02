@@ -68,7 +68,10 @@ and the constants in `integration/seeded_test.go`. The ServiceMonitor must keep
 
 - The OCP job needs the `OCP_PULL_SECRET` repository secret and `/dev/kvm`. It
   runs only on push to `main` and manual dispatch, never on PRs, so forks and
-  Dependabot PRs are unaffected; the aggregate `gate` job treats a skipped OCP
-  job as success.
+  Dependabot PRs are unaffected. The `preflight` job checks both prerequisites
+  and skips the OCP job when either is missing — including on GitHub-hosted
+  runners, which have no `/dev/kvm` — and the aggregate `gate` job treats that
+  skip as success. Pointing the job at a KVM-capable runner enables it with no
+  other workflow change.
 - The `integration (required)` gate is intentionally not a required status check
   yet; require it after the flake rate is known.
