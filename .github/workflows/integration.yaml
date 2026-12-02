@@ -16,9 +16,13 @@ permissions:
   contents: read
 
 jobs:
-  # Job-level `if:` cannot read the secrets context, so probe it in a step and
-  # expose a boolean output. Fork and Dependabot PRs have no secret and skip the
-  # OCP job; the `gate` job below treats that skip as success.
+  # Job-level `if:` cannot read the secrets context, so probe the OCP
+  # prerequisites in a step: the pull secret and a writable /dev/kvm (OpenShift
+  # Local needs nested virtualization, which GitHub-hosted runners lack).
+  # Fork and Dependabot PRs have no secret and skip the OCP job; on a fleet
+  # without KVM it skips too, and the `gate` job below treats that skip as
+  # success. Keep this job's `runs-on` in sync with the `ocp` job's, since the
+  # KVM probe must run on the same runner type.
   preflight:
     name: preflight
     runs-on: ubuntu-24.04
@@ -28,7 +32,15 @@ jobs:
       - id: probe
         env:
           HAS_PULL_SECRET: ${{ secrets.OCP_PULL_SECRET != '' }}
-        run: echo "ocp=${HAS_PULL_SECRET}" >> "$GITHUB_OUTPUT"
+        run: |
+          kvm=false
+          if [ -w /dev/kvm ]; then kvm=true; fi
+          echo "pull secret: ${HAS_PULL_SECRET}, kvm: ${kvm}"
+          if [ "$HAS_PULL_SECRET" = true ] && [ "$kvm" = true ]; then
+            echo "ocp=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ocp=false" >> "$GITHUB_OUTPUT"
+          fi
 
   kind:
     name: "live integration: conformance + seeded e2e (kind)"
@@ -57,8 +69,9 @@ jobs:
         run: make integration-kind
         timeout-minutes: 20
 
-  # OpenShift is expensive and needs a pull secret, which forks never receive,
-  # so it runs only on push to main and manual dispatch, never on PRs.
+  # OpenShift is expensive and needs a pull secret and /dev/kvm, neither of
+  # which forks receive or hosted runners provide, so it runs only on push to
+  # main and manual dispatch, never on PRs, and only when preflight allows it.
   ocp:
     name: "live integration: conformance over TLS (OpenShift)"
     needs: preflight
@@ -66,6 +79,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      # Defense in depth: preflight already requires KVM, but a mismatched
+      # runner type here should fail loudly rather than hang in quick-ocp.
       - name: Fail fast without KVM
         run: test -w /dev/kvm || { echo "no /dev/kvm; OCP needs a KVM-capable runner" >&2; exit 1; }
 
