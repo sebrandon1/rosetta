@@ -1,10 +1,17 @@
 # rosetta
 
 [![CI](https://github.com/sebrandon1/rosetta/actions/workflows/ci.yaml/badge.svg)](https://github.com/sebrandon1/rosetta/actions/workflows/ci.yaml)
+[![Integration](https://github.com/sebrandon1/rosetta/actions/workflows/integration.yaml/badge.svg)](https://github.com/sebrandon1/rosetta/actions/workflows/integration.yaml)
 
-rosetta is a Go library. It turns O-RAN O2IMS performance measurement requests into PromQL against ACM Observability's Thanos, then turns the results back into O-RAN `PerformanceMeasurementRecord`s.
+**rosetta makes an O-RAN O2IMS performance measurement request executable.**
 
-It is a prototype of the **translation engine** from the O2IMS Performance API proposal (§5.8.4). It uses the mapping catalog from [openshift-kni/oran-o2ims#5313](https://github.com/openshift-kni/oran-o2ims/pull/5313) as-is.
+O-RAN's Performance Management API defines what a measurement request looks like, and the O2IMS mapping catalog defines what each measurement means — its PromQL template, identity labels, dimensions and units. What is missing is the part that runs it. rosetta is that part: give it catalog measures and a cluster scope, and it renders them into safe PromQL against the Thanos that ACM Observability already runs on the hub, applies the catalog's result-handling rules, and returns O-RAN `PerformanceMeasurementRecord`s — or a precise reason a measure produced nothing (`DATA_UNAVAILABLE`, `AMBIGUOUS_SERIES`, …).
+
+The leverage is that ~250 already-designed O-RAN measures become queries over data you already collect, with identity, dimension and ambiguity semantics enforced consistently instead of reimplemented per measurement. Every rendered query is checked against a live Thanos on every PR (and against a real OpenShift Thanos querier when the pull secret is configured), not only against fixtures — see [live integration](docs/integration.md).
+
+It is a prototype of the **translation engine** from the O2IMS Performance API proposal (§5.8.4), built on the mapping catalog from [openshift-kni/oran-o2ims#5313](https://github.com/openshift-kni/oran-o2ims/pull/5313) as-is.
+
+## How it works
 
 ```text
 measure IDs + cluster scope
@@ -53,6 +60,7 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 | [Usage](docs/usage.md) | Evaluating, streaming, query sharing, and range reads |
 | [Packages](docs/packages.md) | What each package does and the design choices behind it |
 | [Catalog](docs/catalog.md) | Vendored catalog, overrides, coverage, and re-vendoring |
+| [Live integration](docs/integration.md) | Conformance and seeded end-to-end runs against real kind and OpenShift clusters |
 | [Development](docs/development.md) | Tests, golden files, and fixtures |
 
 ## Out of scope (for now)
