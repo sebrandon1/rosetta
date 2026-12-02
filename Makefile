@@ -2,7 +2,7 @@ GO ?= go
 COVERAGE_FILE := coverage.out
 COVERAGE_THRESHOLD ?= 80
 
-.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp
+.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp presence
 
 all: fmt vet lint test
 
@@ -53,3 +53,10 @@ integration-kind:
 
 integration-ocp:
 	./hack/live-integration.sh ocp
+
+# presence reports which catalog measures have source data on a live hub (see
+# docs/usage.md#presence-check). Example:
+#   THANOS_URL=http://localhost:9090 CLUSTERS=spoke-1 make presence
+presence:
+	@test -n "$$THANOS_URL" -a -n "$$CLUSTERS" || { echo "set THANOS_URL and CLUSTERS" >&2; exit 2; }
+	$(GO) run ./hack/presence $(PRESENCE_ARGS)

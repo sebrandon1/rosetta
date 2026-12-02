@@ -40,19 +40,25 @@ func (c Cluster) Matchers(m *catalog.Mapping) (string, error) {
 	nodes := slices.Clone(c.Nodes)
 	slices.Sort(nodes)
 	nodes = slices.Compact(nodes)
-	if len(nodes) == 1 {
-		parts = append(parts, fmt.Sprintf("%s=%s", label, Quote(nodes[0])))
-	} else {
-		alts := make([]string, len(nodes))
-		for i, n := range nodes {
-			if n == "" {
-				return "", fmt.Errorf("%w: blank node name", ErrEmptyScope)
-			}
-			alts[i] = regexp.QuoteMeta(n)
-		}
-		parts = append(parts, fmt.Sprintf("%s=~%s", label, Quote(strings.Join(alts, "|"))))
+	if len(nodes) > 1 && slices.Contains(nodes, "") {
+		return "", fmt.Errorf("%w: blank node name", ErrEmptyScope)
 	}
+	parts = append(parts, MatchAny(label, nodes))
 	return strings.Join(parts, ","), nil
+}
+
+// MatchAny returns a matcher for label equal to any of values: an exact
+// match for one value, an anchored regex alternation of the escaped values
+// otherwise. values must not be empty.
+func MatchAny(label string, values []string) string {
+	if len(values) == 1 {
+		return fmt.Sprintf("%s=%s", label, Quote(values[0]))
+	}
+	alts := make([]string, len(values))
+	for i, v := range values {
+		alts[i] = regexp.QuoteMeta(v)
+	}
+	return fmt.Sprintf("%s=~%s", label, Quote(strings.Join(alts, "|")))
 }
 
 // Quote returns s as a double-quoted PromQL string literal.

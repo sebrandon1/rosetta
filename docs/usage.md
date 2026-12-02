@@ -53,6 +53,38 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 
 `render.PresenceGuard` builds a companion query that says whether a series existed in the window, for telling a missing step from a missing series. rosetta does not apply it automatically: the catalog has no per-mapping flag for it. All 308 mappings share the same four baseline `validationRequired` checks (identity, semantics, uniqueness, collection method), and the more specific entries only describe catalog verification, not whether a series is expected to be present.
 
+## Presence check
+
+`CheckPresence` answers a configuration question without evaluating any job: which catalog measures have source data on these clusters?
+
+```go
+report, err := eng.CheckPresence(ctx, []scope.Cluster{{Name: "spoke-1"}, {Name: "spoke-2"}}, time.Now(), 0)
+for _, m := range report.Measures {
+	// m.Status: PRESENT, ABSENT, NOT_RUNNABLE or QUERY_FAILED
+	// m.Clusters["spoke-1"]: every source metric has a series there
+	// m.MissingSources: source metrics missing on at least one cluster
+}
+```
+
+- It checks each mapping's `sourceMetrics`, not the rendered expression, so an absent measure names the input that is missing. Each source is queried as `count by (cluster) (last_over_time({__name__="<metric>",<source binding>,cluster=~"<batch>"}[<lookback>]))`.
+- Each distinct source selector is queried once per batch of 50 clusters, however many mappings use it. `Engine.Concurrency` bounds the queries in flight, and cancelling the context stops the check.
+- A measure is `PRESENT` when at least one cluster has a series for every source metric, and `ABSENT` otherwise.
+- Mappings that `Render` refuses are `NOT_RUNNABLE`, with the refusal code (`DISABLED`, `UNSUPPORTED`, `UNRESOLVED_SOURCE_BINDING`) in `Reason`. They are not queried.
+- A failed query makes every measure that uses that source `QUERY_FAILED`, with the error in `Detail`.
+- A lookback of zero means `DefaultPresenceLookback`: three forwarding intervals (15m by default).
+- Only `Catalog` and `Querier` are required. `Resolver` is not used.
+
+Presence checks metric names and source-binding matchers only. A `PRESENT` measure whose PromQL filters further (for example on a label value) can still come back `DATA_UNAVAILABLE` from `Evaluate`.
+
+From the command line:
+
+```sh
+THANOS_URL=http://localhost:9090 CLUSTERS=spoke-1,local-cluster make presence
+# THANOS_TOKEN for a bearer token; PRESENCE_ARGS="-json" for the full report, "-insecure" to skip TLS verification
+```
+
+The lab hub run is recorded in [presence-lab-2026-12.md](presence-lab-2026-12.md).
+
 ## Resolution and partial responses
 
 `thanos.Client` sends two Thanos-specific parameters on every instant and range query:

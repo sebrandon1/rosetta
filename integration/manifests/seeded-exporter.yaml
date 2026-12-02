@@ -5,7 +5,8 @@
 # vanilla kind does not add. The ServiceMonitor sets honorLabels: true so the
 # exposed "cluster"/"instance" labels win over the scrape target's.
 #
-# Values must match the constants in integration/seeded_test.go.
+# Values must match the constants in integration/seeded_test.go, and metric
+# names must match seededMetrics in integration/presence_test.go.
 apiVersion: v1
 kind: ConfigMap
 metadata:

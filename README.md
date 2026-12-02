@@ -57,7 +57,7 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 
 | Guide | Description |
 |-------|-------------|
-| [Usage](docs/usage.md) | Evaluating, streaming, query sharing, and range reads |
+| [Usage](docs/usage.md) | Evaluating, streaming, query sharing, range reads, and the presence check |
 | [Reporting semantics](docs/reporting-semantics.md) | What each rejection and diagnostic code means, proposed SMO behavior, and the dimensions proposal |
 | [Packages](docs/packages.md) | What each package does and the design choices behind it |
 | [Catalog](docs/catalog.md) | Vendored catalog, overrides, coverage, and re-vendoring |
@@ -66,4 +66,4 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 
 ## Out of scope (for now)
 
-Automatic presence guards and downsampled reads. Range reads themselves are supported. Subscriptions and reporting. A real inventory resolver. A verified user-workload source binding (see [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md)). Any change to oran-o2ims.
+Automatic presence guards (the on-demand `CheckPresence` is supported) and downsampled reads. Range reads themselves are supported. Subscriptions and reporting. A real inventory resolver. A verified user-workload source binding (see [docs/uwl-channel-evidence.md](docs/uwl-channel-evidence.md)). Any change to oran-o2ims.

@@ -11,6 +11,7 @@ in the `integration` package behind the `integration` build tag, so the normal
 | `TestConformanceQueries` | kind, OCP | every rendered catalog measure is accepted by the live query API (empty result = success, `thanos.ErrQuery` = failure) |
 | `TestConformanceRange` | kind, OCP | the same queries through `QueryRange` with a `render.PresenceGuard` wrapper |
 | `TestSeededEvaluateExactRecords` | kind | exact `PerformanceMeasurementRecord`s from synthetic series, plus a deliberate `DATA_UNAVAILABLE` rejection |
+| `TestPresenceSeeded` | kind | `CheckPresence` on the seeded cluster: the `PRESENT` set must equal the runnable mappings whose every source metric is seeded |
 | `TestResolutionModes` | kind, OCP | one cluster-scoped catalog query, instant and range (6h), under every `max_source_resolution` × `partial_response` combination; logs series, points and warnings per mode |
 | `TestOCPTLSClient` | OCP | the real `thanos-querier` path: TLS (skip-verify) + bearer token |
 

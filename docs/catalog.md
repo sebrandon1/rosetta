@@ -24,6 +24,8 @@ With legacy-collector bindings, the 308 mappings break down as:
 | Refused: out of scope for this version (recording-rule provenance, BMC identity) | 9 |
 | Disabled by override | 8 |
 
+On the lab hub, 179 of the 250 runnable measures have source data. The other 71 are absent mostly because a feature isn't in use (52 are virtualization measures on a cluster with no VMs), and 4 use metric names that upstream has renamed. See [presence-lab-2026-12.md](presence-lab-2026-12.md).
+
 On spoofed data, the whole-catalog test in `make test` runs all 308 metrics end to end, and every one produces records. To do that, the test (and only the test):
 - treats the user-workload channel, recording-rule provenance and BareMetalHost identity as verified, which covers 50 mappings;
 - re-enables the 8 deprecated names.

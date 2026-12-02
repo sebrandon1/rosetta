@@ -79,13 +79,18 @@ func MCOABindings(platform, userWorkload SourceBinding) map[string]SourceBinding
 	}
 }
 
+// Interval returns the effective forwarding interval: ForwardInterval, or
+// DefaultForwardInterval when it is not set.
+func (o Options) Interval() time.Duration {
+	if o.ForwardInterval <= 0 {
+		return DefaultForwardInterval
+	}
+	return o.ForwardInterval
+}
+
 // CounterWindow returns max(5m, 3 * forwardInterval), the catalog's default.
 func (o Options) CounterWindow() time.Duration {
-	fi := o.ForwardInterval
-	if fi <= 0 {
-		fi = DefaultForwardInterval
-	}
-	return max(minCounterWindow, 3*fi)
+	return max(minCounterWindow, 3*o.Interval())
 }
 
 // PresenceGuard returns a PromQL expression that is 1 at every step where q
@@ -122,7 +127,7 @@ func Render(m *catalog.Mapping, c scope.Cluster, opts Options) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("%w: channel %s", ErrUnresolvedSourceBinding, req.Channel)
 		}
-		sourceScope = renderBinding(b)
+		sourceScope = b.Selector()
 	}
 	q := strings.NewReplacer(
 		"${scope}", matchers,
@@ -138,7 +143,9 @@ func Render(m *catalog.Mapping, c scope.Cluster, opts Options) (string, error) {
 	return q, nil
 }
 
-func renderBinding(b SourceBinding) string {
+// Selector renders the binding's matchers as a suffix for a label selector:
+// ",k1=\"v1\",k2=\"v2\"" in key order, or "" when no matchers are needed.
+func (b SourceBinding) Selector() string {
 	if len(b.Matchers) == 0 {
 		return ""
 	}
