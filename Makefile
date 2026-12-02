@@ -36,7 +36,7 @@ check-coverage: coverage
 	awk -v total="$$total" -v min="$(COVERAGE_THRESHOLD)" 'BEGIN { if (total+0 < min+0) { printf "coverage %.1f%% below threshold %d%%\n", total, min; exit 1 } }'
 
 update-golden:
-	$(GO) test . -run TestEvaluateTier0 -update
+	$(GO) test . -run 'TestEvaluateTier0|TestReportingDocExamples' -update
 
 sync-catalog:
 	@test -n "$(REF)" || { echo "usage: make sync-catalog REF=<git ref> [REPO=<path>]"; exit 2; }
