@@ -1,0 +1,74 @@
+# Live integration tests
+
+These tests run rosetta against a real Prometheus/Thanos query API. They live
+in the `integration` package behind the `integration` build tag, so the normal
+`make test`, `go vet`, `golangci-lint`, and coverage runs never compile them.
+
+## What they cover
+
+| Test | Cluster | Checks |
+|---|---|---|
+| `TestConformanceQueries` | kind, OCP | every rendered catalog measure is accepted by the live query API (empty result = success, `thanos.ErrQuery` = failure) |
+| `TestConformanceRange` | kind, OCP | the same queries through `QueryRange` with a `render.PresenceGuard` wrapper |
+| `TestSeededEvaluateExactRecords` | kind | exact `PerformanceMeasurementRecord`s from synthetic series, plus a deliberate `DATA_UNAVAILABLE` rejection |
+| `TestOCPTLSClient` | OCP | the real `thanos-querier` path: TLS (skip-verify) + bearer token |
+
+Vanilla kind and plain OpenShift do not add a `cluster` label to series, so the
+conformance tests query with `cluster="<name>"` and expect empty success. The
+seeded test deploys `integration/manifests/seeded-exporter.yaml`, whose series
+carry the exact catalog metric names and an explicit `cluster` label.
+
+## Running
+
+CI does this for you via `.github/workflows/integration.yaml`. To run by hand,
+bring up a cluster, then:
+
+```sh
+# kind: quick-k8s with enableClusterMonitoring: true
+make integration-kind      # patches Prometheus to 1 replica, seeds, port-forwards, tests
+
+# OpenShift: quick-ocp with enableClusterMonitoring: true
+make integration-ocp       # port-forwards thanos-querier over TLS, tests conformance
+
+# Or drive a test run against an existing endpoint:
+export ROSETTA_INTEGRATION_URL=http://127.0.0.1:10902
+make integration
+```
+
+## Environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ROSETTA_INTEGRATION_URL` | unset | query API root; when empty every live test skips |
+| `ROSETTA_INTEGRATION_MODE` | `kind` | `kind` or `ocp` |
+| `ROSETTA_INTEGRATION_TOKEN` | unset | bearer token (OCP) |
+| `ROSETTA_INTEGRATION_TLS_INSECURE` | `0` | `1` skips TLS verification (port-forward only) |
+| `ROSETTA_INTEGRATION_CLUSTER` | `rosetta-kind` | `cluster` matcher and seeded label |
+| `ROSETTA_INTEGRATION_NODE` | `rosetta-worker-0` | node identity for the seeded node measure |
+| `ROSETTA_INTEGRATION_SEED` | `0` | enables the seeded end-to-end test |
+| `ROSETTA_INTEGRATION_QUERY_TIMEOUT` | `30s` | per-query timeout |
+| `ROSETTA_INTEGRATION_CONCURRENCY` | `8` | query worker count |
+
+## Seeded measure
+
+The seeded test asserts two records and one rejection, resolved by class and
+name at runtime (not hard-coded IDs):
+
+| Class / Name | Seeded series | Expected |
+|---|---|---|
+| `NodeCluster` / `clusterCpuCapacityCores` | `cluster:capacity_cpu_cores:sum{cluster="…"} 16` | record, value 16 |
+| `KubernetesNode` / `memoryTotalBytes` | `node_memory_MemTotal_bytes{cluster="…",instance="…"} 17179869184` | record, value 16 GiB |
+| `NodeCluster` / `clusterMemoryUsageBytes` | not seeded | `DATA_UNAVAILABLE` rejection |
+
+If you add a seeded series, update both `integration/manifests/seeded-exporter.yaml`
+and the constants in `integration/seeded_test.go`. The ServiceMonitor must keep
+`honorLabels: true`, or the exposed `cluster`/`instance` labels are renamed.
+
+## Notes
+
+- The OCP job needs the `OCP_PULL_SECRET` repository secret and `/dev/kvm`. It
+  runs only on push to `main` and manual dispatch, never on PRs, so forks and
+  Dependabot PRs are unaffected; the aggregate `gate` job treats a skipped OCP
+  job as success.
+- The `integration (required)` gate is intentionally not a required status check
+  yet; require it after the flake rate is known.

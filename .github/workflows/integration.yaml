@@ -1,0 +1,119 @@
+---
+name: Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Job-level `if:` cannot read the secrets context, so probe it in a step and
+  # expose a boolean output. Fork and Dependabot PRs have no secret and skip the
+  # OCP job; the `gate` job below treats that skip as success.
+  preflight:
+    name: preflight
+    runs-on: ubuntu-24.04
+    outputs:
+      ocp: ${{ steps.probe.outputs.ocp }}
+    steps:
+      - id: probe
+        env:
+          HAS_PULL_SECRET: ${{ secrets.OCP_PULL_SECRET != '' }}
+        run: echo "ocp=${HAS_PULL_SECRET}" >> "$GITHUB_OUTPUT"
+
+  kind:
+    name: "live integration: conformance + seeded e2e (kind)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Deploy kind with monitoring
+        uses: palmsoftware/quick-k8s@bc45c9b754b7d87cc536e9c9d6c011a879bccbe8 # v1.0.13
+        with:
+          enableClusterMonitoring: true
+          numWorkerNodes: 2
+          waitForPodsReady: true
+          waitForPodsTimeout: 1800
+          componentTimeout: 600
+          clusterName: rosetta-kind
+
+      - name: Seed, port-forward, run live tests
+        run: make integration-kind
+        timeout-minutes: 20
+
+  # OpenShift is expensive and needs a pull secret, which forks never receive,
+  # so it runs only on push to main and manual dispatch, never on PRs.
+  ocp:
+    name: "live integration: conformance over TLS (OpenShift)"
+    needs: preflight
+    if: github.event_name != 'pull_request' && needs.preflight.outputs.ocp == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Fail fast without KVM
+        run: test -w /dev/kvm || { echo "no /dev/kvm; OCP needs a KVM-capable runner" >&2; exit 1; }
+
+      - name: Checkout the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Deploy OpenShift with monitoring
+        uses: palmsoftware/quick-ocp@19b5835e69e448dd627ee4cef17c0792e0194a52 # v1.1.1
+        with:
+          ocpPullSecret: ${{ secrets.OCP_PULL_SECRET }}
+          enableClusterMonitoring: true
+          crcMemory: '14336'
+          crcCpu: '4'
+          crcDiskSize: '31'
+          bundleCache: true
+          waitForOperatorsReady: true
+          operatorTimeout: '900'
+
+      - name: Wait for cluster monitoring
+        run: |
+          oc -n openshift-monitoring wait --for=condition=Ready pod \
+            -l app.kubernetes.io/name=prometheus --timeout=600s
+          oc -n openshift-monitoring get svc thanos-querier
+
+      - name: Conformance over TLS
+        run: make integration-ocp
+        timeout-minutes: 30
+
+  # Single aggregate check. Fails on a real kind/OCP failure; treats a skipped
+  # OCP job (no secret) as success so required checks do not hang on forks.
+  gate:
+    name: integration (required)
+    if: always()
+    needs: [kind, ocp]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Aggregate results
+        env:
+          KIND: ${{ needs.kind.result }}
+          OCP: ${{ needs.ocp.result }}
+        run: |
+          if [ "$KIND" != "success" ]; then echo "kind=$KIND"; exit 1; fi
+          case "$OCP" in
+            success | skipped) echo "ocp=$OCP" ;;
+            *) echo "ocp=$OCP"; exit 1 ;;
+          esac
