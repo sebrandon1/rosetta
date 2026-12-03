@@ -12,6 +12,9 @@ import (
 	"errors"
 	"fmt"
 	"iter"
+	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/sebrandon1/rosetta/catalog"
@@ -43,9 +46,11 @@ const (
 // Diagnostic codes raised by the engine itself. Validation diagnostics keep
 // the codes from package validate.
 const (
-	CodeQueryWarning        Code = "QUERY_WARNING"
-	CodeUnresolvedIdentity  Code = "UNRESOLVED_IDENTITY"
-	CodeIdentityAggregation Code = "IDENTITY_AGGREGATION_DROPPED"
+	CodeQueryWarning          Code = "QUERY_WARNING"
+	CodeUnresolvedIdentity    Code = "UNRESOLVED_IDENTITY"
+	CodeIdentityAggregation   Code = "IDENTITY_AGGREGATION_DROPPED"
+	CodeSampleTimeUnavailable Code = "SOURCE_SAMPLE_TIME_UNAVAILABLE"
+	CodeDuplicateSample       Code = "DUPLICATE_SAMPLE_SUPPRESSED"
 )
 
 // ErrIncompleteEngine is returned when an Engine is missing a required field.
@@ -57,6 +62,14 @@ type Engine struct {
 	Querier  thanos.Querier
 	Resolver project.Resolver
 	Render   render.Options
+	// CaptureSourceSampleTime fills Record.SourceSampleTime with the last
+	// sample the source produced, recovered with a short range read of the
+	// same expression.
+	CaptureSourceSampleTime bool
+	// SuppressDuplicateSamples drops a record whose source sample time has not
+	// changed since the previous evaluation of the same definition and
+	// resource. It implies CaptureSourceSampleTime.
+	SuppressDuplicateSamples bool
 	// Units controls how percent and ratio values are reported. The zero value
 	// keeps the source unit.
 	Units validate.Options
@@ -64,6 +77,9 @@ type Engine struct {
 	// runs them sequentially; above one, Querier and Resolver must be safe for
 	// concurrent use.
 	Concurrency int
+
+	sourceMu   sync.Mutex
+	sourceSeen map[string]time.Time
 }
 
 // validate reports the first missing required field.
@@ -414,6 +430,9 @@ func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, 
 		o.reject(CodeDataUnavailable, "no valid series after validation")
 		return o, nil
 	}
+	if e.CaptureSourceSampleTime || e.SuppressDuplicateSamples {
+		e.annotateSampleTimes(ctx, p, req.At, series, &o)
+	}
 	recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 	if err != nil {
 		o.reject(CodeResolverFailed, err.Error())
@@ -426,8 +445,114 @@ func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, 
 		o.reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
 		return o, nil
 	}
+	if e.SuppressDuplicateSamples {
+		recs = e.dropUnchangedSamples(m, recs)
+		if len(recs) == 0 {
+			o.note(CodeDuplicateSample, "every record repeats its previous source sample")
+			return o, nil
+		}
+	}
 	o.Records = recs
 	return o, nil
+}
+
+// annotateSampleTimes recovers each series' last source sample time with a
+// short range read of the same expression. A querier without range support
+// leaves the time unset and records a diagnostic.
+func (e *Engine) annotateSampleTimes(ctx context.Context, p prepared, at time.Time, series []validate.Series, o *Outcome) {
+	rq, ok := e.Querier.(thanos.RangeQuerier)
+	if !ok {
+		o.note(CodeSampleTimeUnavailable, "querier does not support range reads")
+		return
+	}
+	lookback := 2 * e.Render.Interval()
+	if lookback < 15*time.Minute {
+		lookback = 15 * time.Minute
+	}
+	rr, err := rq.QueryRange(ctx, p.q, at.Add(-lookback), at, e.Render.Interval())
+	if err != nil {
+		if ctx.Err() == nil {
+			o.note(CodeSampleTimeUnavailable, err.Error())
+		}
+		return
+	}
+	latest := make(map[string]time.Time, len(rr.Series))
+	for _, matrix := range rr.Series {
+		key := identityKey(p.step.m.IdentityLabels, matrix.Labels)
+		if key == "" {
+			continue
+		}
+		for _, point := range matrix.Points {
+			if t, ok := latest[key]; !ok || point.Timestamp.After(t) {
+				latest[key] = point.Timestamp
+			}
+		}
+	}
+	for i := range series {
+		if t, ok := latest[identityKey(p.step.m.IdentityLabels, series[i].Identity)]; ok {
+			sampleTime := t
+			series[i].SourceSampleTime = &sampleTime
+		}
+	}
+}
+
+// dropUnchangedSamples keeps the records whose source sample advanced since
+// the previous evaluation of the same definition and resource.
+func (e *Engine) dropUnchangedSamples(m *catalog.Mapping, recs []project.Record) []project.Record {
+	e.sourceMu.Lock()
+	defer e.sourceMu.Unlock()
+	if e.sourceSeen == nil {
+		e.sourceSeen = map[string]time.Time{}
+	}
+	kept := recs[:0]
+	for _, rec := range recs {
+		if rec.SourceSampleTime == nil {
+			kept = append(kept, rec)
+			continue
+		}
+		key := m.DefinitionID + "\x00" + recordKey(rec)
+		if prev, seen := e.sourceSeen[key]; seen && prev.Equal(*rec.SourceSampleTime) {
+			continue
+		}
+		e.sourceSeen[key] = *rec.SourceSampleTime
+		kept = append(kept, rec)
+	}
+	return kept
+}
+
+// recordKey identifies a record within a definition: its resource plus its
+// dimensions, so per-pod or per-device observations are not collapsed.
+func recordKey(rec project.Record) string {
+	keys := make([]string, 0, len(rec.MeasurementDimensions))
+	for k := range rec.MeasurementDimensions {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	var b strings.Builder
+	b.WriteString(rec.ResourceID)
+	for _, k := range keys {
+		b.WriteByte(0)
+		b.WriteString(k)
+		b.WriteByte('=')
+		b.WriteString(rec.MeasurementDimensions[k])
+	}
+	return b.String()
+}
+
+// identityKey joins the identity label values of a series in a stable order.
+func identityKey(labels []string, values map[string]string) string {
+	if len(labels) == 0 {
+		return ""
+	}
+	parts := make([]string, len(labels))
+	for i, label := range labels {
+		v, ok := values[label]
+		if !ok {
+			return ""
+		}
+		parts[i] = v
+	}
+	return strings.Join(parts, "\x00")
 }
 
 // concurrency returns the number of queries to run at once.
