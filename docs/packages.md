@@ -6,7 +6,7 @@
 | `dictionary` | Projects the catalog into one entry per performance measure definition, grouped by class, with unit, type, description, dimensions and role. Definitions without a runnable mapping are listed separately. Deterministic order, suited to golden tests and dictionary consumers. |
 | `overrides` | Our changes to the catalog, each with a reason and lab evidence, in `overrides.json`. |
 | `scope` | Builds escaped label matchers. An empty scope is an error, never an unbounded query. |
-| `render` | Fills in template variables. Refuses mappings whose source binding hasn't been verified, as the PR requires. |
+| `render` | Fills in template variables. Refuses mappings whose source binding hasn't been verified, as the PR requires. Also checks that rate-like range selectors span at least two collection intervals. |
 | `thanos` | `Querier` interface, an HTTP client, and a fixture replayer for tests. |
 | `validate` | Applies the PR's dimension policy and `resultHandling` rules to the query results. |
 | `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
