@@ -80,14 +80,34 @@ type SourceScopeRequirement struct {
 	Channel string `json:"channel"`
 }
 
-// Definition is one O-RAN performance measure definition.
+// StandardsValidation records how far a measure dictionary has been validated.
+type StandardsValidation struct {
+	WG10DictionarySchema string `json:"wg10DictionarySchema"`
+	CollectionMethods    string `json:"collectionMethods"`
+	Publishable          bool   `json:"publishable"`
+}
+
+// MeasureDictionary is the document-level metadata of one definition file.
+type MeasureDictionary struct {
+	Class                   string              `json:"measureObjectClass"`
+	ID                      string              `json:"performanceDictionaryId"`
+	Format                  string              `json:"format"`
+	Status                  string              `json:"status"`
+	StandardsValidation     StandardsValidation `json:"standardsValidation"`
+	InventoryResourceTypeID *string             `json:"inventoryResourceTypeId"`
+}
+
+// Definition is one O-RAN performance measure definition. Status and
+// StandardsValidation are copied from the definition file that contains it.
 type Definition struct {
-	ID               string  `json:"performanceMeasureDefinitionId"`
-	Name             string  `json:"measurementName"`
-	Class            string  `json:"measureObjectClass"`
-	Description      string  `json:"description"`
-	CollectionMethod *string `json:"collectionMethod"`
-	Unit             *string `json:"measurementUnit"`
+	ID                  string              `json:"performanceMeasureDefinitionId"`
+	Name                string              `json:"measurementName"`
+	Class               string              `json:"measureObjectClass"`
+	Description         string              `json:"description"`
+	CollectionMethod    *string             `json:"collectionMethod"`
+	Unit                *string             `json:"measurementUnit"`
+	Status              string              `json:"-"`
+	StandardsValidation StandardsValidation `json:"-"`
 }
 
 // CollectionMethodOrEmpty returns the collection method, or "" when the
@@ -109,8 +129,9 @@ func (d Definition) UnitOrEmpty() string {
 
 // Catalog is the loaded mapping catalog, indexed for lookup.
 type Catalog struct {
-	Mappings    []*Mapping
-	Definitions map[string]Definition
+	Mappings     []*Mapping
+	Definitions  map[string]Definition
+	Dictionaries []MeasureDictionary
 
 	byID   map[string]*Mapping
 	byName map[[2]string]*Mapping
@@ -141,12 +162,16 @@ func LoadFS(fsys fs.FS) (*Catalog, error) {
 	}
 	for _, f := range definitionFiles {
 		var df struct {
+			MeasureDictionary
 			Definitions []Definition `json:"performanceMeasureDefinitions"`
 		}
 		if err := readJSON(fsys, f, &df); err != nil {
 			return nil, err
 		}
+		c.Dictionaries = append(c.Dictionaries, df.MeasureDictionary)
 		for _, d := range df.Definitions {
+			d.Status = df.Status
+			d.StandardsValidation = df.StandardsValidation
 			c.Definitions[d.ID] = d
 		}
 	}

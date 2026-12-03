@@ -30,6 +30,8 @@ jobs:
 
       - name: Vet
         run: make vet
+      - name: Catalog quality checks
+        run: make check-catalog
 
       - name: Test (whole catalog on spoofed data, Tier-0 golden, fixture leak check)
         run: make test
