@@ -76,6 +76,16 @@ res, err := eng.Evaluate(ctx, rosetta.Request{
 
 `render.PresenceGuard` builds a companion query that says whether a series existed in the window, for telling a missing step from a missing series. rosetta does not apply it automatically: the catalog has no per-mapping flag for it. All 308 mappings share the same four baseline `validationRequired` checks (identity, semantics, uniqueness, collection method), and the more specific entries only describe catalog verification, not whether a series is expected to be present.
 
+## Rate window checks
+
+`render.CheckRateWindows` scans a rendered expression for the range selector inside `rate`, `irate`, `increase` and `delta` and reports each window shorter than twice the collection interval. `render.CheckCatalogRateWindows` renders every runnable mapping and returns only the mappings with short windows, so the whole catalog can be checked offline.
+
+```go
+findings := render.CheckCatalogRateWindows(cat, render.Options{SourceBindings: render.LegacyCollectorBindings()})
+```
+
+The interval defaults to `render.Options.ForwardInterval` (five minutes). PromQL durations in ms, s, m, h, d, w and y are parsed, including compound forms such as `1h30m`. The catalog's four counter mappings use `${counterWindow}`, which is at least three forwarding intervals, so the embedded catalog passes. A hard-coded window, or one derived from a shorter interval, is what this check catches before it reaches a query.
+
 ## Presence check
 
 `CheckPresence` answers a configuration question without evaluating any job: which catalog measures have source data on these clusters?
