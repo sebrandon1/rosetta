@@ -78,11 +78,26 @@ const (
 	ConventionRatioToPercent Convention = "ratio-to-percent"
 )
 
+// DefaultSampleSkewTolerance is how far apart two inputs' latest samples may
+// be before a multi-input mapping is flagged.
+const DefaultSampleSkewTolerance = 5 * time.Minute
+
 // Options controls normalization.
 type Options struct {
 	// Convention converts percent or ratio values to one convention. The zero
 	// value keeps the source unit.
 	Convention Convention
+	// SampleSkewTolerance is how far apart the latest samples of a multi-input
+	// mapping's sources may be. Zero means DefaultSampleSkewTolerance.
+	SampleSkewTolerance time.Duration
+}
+
+// SkewTolerance returns SampleSkewTolerance, or the default when unset.
+func (o Options) SkewTolerance() time.Duration {
+	if o.SampleSkewTolerance <= 0 {
+		return DefaultSampleSkewTolerance
+	}
+	return o.SampleSkewTolerance
 }
 
 type bounds struct{ lo, hi float64 }

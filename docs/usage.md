@@ -98,6 +98,10 @@ Instant queries return the evaluation time, not when the source sampled the valu
 
 A second tick that runs before the next forwarding cycle would re-emit the same sample under a new timestamp. Set `Engine.SuppressDuplicateSamples` (it implies capture) to drop a record whose source sample time is unchanged since the previous evaluation of the same definition and resource. When every record repeats, the outcome has no records and a `DUPLICATE_SAMPLE_SUPPRESSED` diagnostic. The suppression map is per `Engine` and concurrency-safe; its size is bounded by the number of definition-and-resource pairs evaluated.
 
+## Multi-input coherence
+
+A formula that combines two source metrics selects each input's latest sample independently, so inputs sampled at different times can produce impossible values. Set `Engine.CheckSampleCoherence` to compare each source metric's latest sample time with a range read. Mappings with more than one `sourceMetrics` entry that exceed `validate.Options.SampleSkewTolerance` (five minutes by default) get an `INPUT_TIME_SKEW` diagnostic. Set `Engine.SkipIncoherentInputs` to withhold the records instead of reporting the diagnostic alongside them. The check costs one range read per source metric and runs only for multi-input mappings.
+
 ## Presence check
 
 `CheckPresence` answers a configuration question without evaluating any job: which catalog measures have source data on these clusters?
