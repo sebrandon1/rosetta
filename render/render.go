@@ -46,6 +46,10 @@ type Options struct {
 	ForwardInterval time.Duration
 	// SourceBindings maps a catalog sourceChannel to its verified binding.
 	SourceBindings map[string]SourceBinding
+	// AggregateByIdentity wraps the rendered expression in sum by the
+	// mapping's identity labels when its outermost aggregation drops one.
+	// Mappings with an explicit SumBy override are left alone.
+	AggregateByIdentity bool
 }
 
 // Channel names used by the catalog's sourceScopeRequirement.channel.
@@ -139,6 +143,8 @@ func Render(m *catalog.Mapping, c scope.Cluster, opts Options) (string, error) {
 	}
 	if len(m.SumBy) > 0 {
 		q = fmt.Sprintf("sum by (%s) (%s)", strings.Join(m.SumBy, ", "), q)
+	} else if opts.AggregateByIdentity {
+		q = AggregateByIdentity(q, m.IdentityLabels)
 	}
 	return q, nil
 }

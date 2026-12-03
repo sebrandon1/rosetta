@@ -86,6 +86,12 @@ findings := render.CheckCatalogRateWindows(cat, render.Options{SourceBindings: r
 
 The interval defaults to `render.Options.ForwardInterval` (five minutes). PromQL durations in ms, s, m, h, d, w and y are parsed, including compound forms such as `1h30m`. The catalog's four counter mappings use `${counterWindow}`, which is at least three forwarding intervals, so the embedded catalog passes. A hard-coded window, or one derived from a shorter interval, is what this check catches before it reaches a query.
 
+## Identity aggregation
+
+`render.CheckIdentityAggregation` reports the identity labels that a rendered expression's outermost aggregation drops. `sum by (cluster)` on a node measure drops `node`, which can collapse several series into one resource or, when the identity label is absent, produce duplicate records. The engine reports the labels as an `IDENTITY_AGGREGATION_DROPPED` diagnostic and still evaluates the measure.
+
+Set `render.Options.AggregateByIdentity` to wrap such expressions in `sum by (<identity labels>)`. The wrap makes the grouping explicit; it cannot restore a label the inner aggregation already removed, and it never overrides a mapping's explicit `SumBy`.
+
 ## Presence check
 
 `CheckPresence` answers a configuration question without evaluating any job: which catalog measures have source data on these clusters?
