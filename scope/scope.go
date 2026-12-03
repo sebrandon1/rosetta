@@ -17,19 +17,44 @@ import (
 // ErrEmptyScope means the scope resolved to nothing, so no query may be issued.
 var ErrEmptyScope = errors.New("empty resolved scope")
 
-// Cluster is the scope for one collecting cluster. Nodes optionally narrows
+// Cluster is the scope for one or more collecting clusters. Names extends
+// Name so one query can cover several clusters with a single matcher, while
+// Name stays the common single-cluster form. Nodes optionally narrows
 // node-level mappings to specific nodes; it's ignored for cluster-level ones.
 type Cluster struct {
 	Name  string
+	Names []string
 	Nodes []string
+}
+
+// Clusters returns the distinct cluster names in scope, sorted. An empty
+// result means the scope resolves to nothing.
+func (c Cluster) Clusters() []string {
+	names := make([]string, 0, len(c.Names)+1)
+	if c.Name != "" {
+		names = append(names, c.Name)
+	}
+	for _, name := range c.Names {
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+// ScopeName names the scope for an Outcome that is not tied to one cluster.
+func (c Cluster) ScopeName() string {
+	return strings.Join(c.Clusters(), ",")
 }
 
 // Matchers renders the label matchers for m, without surrounding braces.
 func (c Cluster) Matchers(m *catalog.Mapping) (string, error) {
-	if c.Name == "" {
+	names := c.Clusters()
+	if len(names) == 0 {
 		return "", ErrEmptyScope
 	}
-	parts := []string{fmt.Sprintf("cluster=%s", Quote(c.Name))}
+	parts := []string{MatchAny("cluster", names)}
 	if len(c.Nodes) == 0 {
 		return parts[0], nil
 	}

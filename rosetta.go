@@ -220,7 +220,7 @@ func (e *Engine) checkInputSkew(ctx context.Context, p prepared, at time.Time, o
 	interval := e.Render.Interval()
 	latest := make([]time.Time, len(m.SourceMetrics))
 	for i, metric := range m.SourceMetrics {
-		query := "__name__=" + scope.Quote(metric) + "," + scope.MatchAny("cluster", []string{p.step.c.Name})
+		query := "__name__=" + scope.Quote(metric) + "," + scope.MatchAny("cluster", []string{o.Cluster})
 		rr, err := rq.QueryRange(ctx, "{"+query+"}", at.Add(-2*interval), at, interval)
 		if err != nil {
 			return false
@@ -297,6 +297,22 @@ func (e *Engine) Evaluate(ctx context.Context, req Request) (Result, error) {
 	return res, nil
 }
 
+// QueryCount returns the number of distinct queries req would issue. It
+// renders the request and sends nothing, so it can size a job before it runs.
+func (e *Engine) QueryCount(req Request) int {
+	if e.Catalog == nil {
+		return 0
+	}
+	seen := make(map[queryKey]bool)
+	for _, p := range e.prepare(req) {
+		if p.step.m == nil || p.renderErr != nil {
+			continue
+		}
+		seen[queryKey{p.step.c.ScopeName(), p.q}] = true
+	}
+	return len(seen)
+}
+
 // EvaluateStream yields one Outcome per (mapping, cluster) in request order:
 // mapping order, then cluster order. Outcomes arrive as their query completes;
 // a slow mapping does not delay the ones behind it beyond that ordering.
@@ -342,17 +358,18 @@ func (e *Engine) stream(ctx context.Context, req Request, yield func(Outcome, er
 			return
 		}
 		var (
-			o   Outcome
-			err error
+			outs []Outcome
+			err  error
 		)
 		switch {
 		case p.step.m == nil:
-			o = unknownDefinitionOutcome(p.step.id)
+			outs = []Outcome{unknownDefinitionOutcome(p.step.id)}
 		case p.renderErr != nil:
-			o = newOutcome(p.step)
-			o.Rejections = append(o.Rejections, Rejection{p.step.id, p.step.m.Name, p.step.c.Name, renderCode(p.renderErr), p.renderErr.Error()})
+			o := newOutcome(p.step)
+			o.Rejections = append(o.Rejections, Rejection{p.step.id, p.step.m.Name, p.step.c.ScopeName(), renderCode(p.renderErr), p.renderErr.Error()})
+			outs = []Outcome{o}
 		default:
-			i := index[queryKey{p.step.c.Name, p.q}]
+			i := index[queryKey{p.step.c.ScopeName(), p.q}]
 			if !ready[i] {
 				shared[i] = <-futures[i]
 				ready[i] = true
@@ -361,13 +378,19 @@ func (e *Engine) stream(ctx context.Context, req Request, yield func(Outcome, er
 				yield(Outcome{}, err)
 				return
 			}
-			o, err = e.evaluatePrepared(ctx, req, p, shared[i])
-			if err == nil {
-				noteIdentityAggregation(&o, p.q, p.step.m)
-			}
+			outs, err = e.evaluatePrepared(ctx, req, p, shared[i])
 		}
-		if !yield(o, err) || err != nil {
+		if err != nil {
+			yield(Outcome{}, err)
 			return
+		}
+		for i := range outs {
+			if err == nil && p.step.m != nil && p.renderErr == nil {
+				noteIdentityAggregation(&outs[i], p.q, p.step.m)
+			}
+			if !yield(outs[i], nil) {
+				return
+			}
 		}
 	}
 }
@@ -465,63 +488,111 @@ func newOutcome(s step) Outcome {
 
 // evaluatePrepared validates and projects one step against its shared query
 // result.
-func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, qr queryResult) (Outcome, error) {
-	o := newOutcome(p.step)
+func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, qr queryResult) ([]Outcome, error) {
 	m := p.step.m
+	names := p.step.c.Clusters()
+	fail := func(code Code, detail string) []Outcome {
+		outs := make([]Outcome, 0, len(names))
+		for _, name := range names {
+			o := newOutcome(step{m: m, c: scope.Cluster{Name: name, Nodes: p.step.c.Nodes}, id: p.step.id})
+			o.reject(code, detail)
+			outs = append(outs, o)
+		}
+		return outs
+	}
 
 	if qr.err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return o, ctxErr
+			return nil, ctxErr
 		}
-		o.reject(CodeQueryFailed, qr.err.Error())
-		return o, nil
-	}
-	for _, w := range qr.result.Warnings {
-		o.note(CodeQueryWarning, w)
+		return fail(CodeQueryFailed, qr.err.Error()), nil
 	}
 	if len(qr.result.Samples) == 0 {
-		o.reject(CodeDataUnavailable, "query returned no series")
-		return o, nil
+		outs := fail(CodeDataUnavailable, "query returned no series")
+		for i := range outs {
+			for _, w := range qr.result.Warnings {
+				outs[i].note(CodeQueryWarning, w)
+			}
+		}
+		return outs, nil
 	}
-	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), qr.result.Samples, e.Units)
+	if len(names) == 1 {
+		o := newOutcome(p.step)
+		for _, w := range qr.result.Warnings {
+			o.note(CodeQueryWarning, w)
+		}
+		return []Outcome{e.evaluateSamples(ctx, req, p, o, m, qr.result.Samples)}, nil
+	}
+
+	inScope := make(map[string]bool, len(names))
+	for _, name := range names {
+		inScope[name] = true
+	}
+	groups := make(map[string][]thanos.Sample, len(names))
+	for _, s := range qr.result.Samples {
+		name := s.Labels["cluster"]
+		if !inScope[name] {
+			name = names[0]
+		}
+		groups[name] = append(groups[name], s)
+	}
+	outs := make([]Outcome, 0, len(names))
+	for _, name := range names {
+		o := newOutcome(step{m: m, c: scope.Cluster{Name: name, Nodes: p.step.c.Nodes}, id: p.step.id})
+		for _, w := range qr.result.Warnings {
+			o.note(CodeQueryWarning, w)
+		}
+		if len(groups[name]) == 0 {
+			o.reject(CodeDataUnavailable, "query returned no series for this cluster")
+			outs = append(outs, o)
+			continue
+		}
+		outs = append(outs, e.evaluateSamples(ctx, req, p, o, m, groups[name]))
+	}
+	return outs, nil
+}
+
+// evaluateSamples validates, projects and diagnoses one cluster's samples.
+func (e *Engine) evaluateSamples(ctx context.Context, req Request, p prepared, o Outcome, m *catalog.Mapping, samples []thanos.Sample) Outcome {
+	series, diags, err := validate.NormalizeWith(m, e.Catalog.Unit(m), samples, e.Units)
 	for _, d := range diags {
 		o.note(Code(d.Code), d.Message)
 	}
 	if err != nil {
 		o.reject(CodeAmbiguousSeries, err.Error())
-		return o, nil
+		return o
 	}
 	if len(series) == 0 {
 		o.reject(CodeDataUnavailable, "no valid series after validation")
-		return o, nil
+		return o
 	}
 	if e.CaptureSourceSampleTime || e.SuppressDuplicateSamples {
 		e.annotateSampleTimes(ctx, p, req.At, series, &o)
 	}
 	if e.checkInputSkew(ctx, p, req.At, &o) {
-		return o, nil
+		return o
 	}
 	recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 	if err != nil {
 		o.reject(CodeResolverFailed, err.Error())
-		return o, nil
+		return o
 	}
 	for _, u := range unresolved {
 		o.note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
 	}
 	if len(recs) == 0 {
 		o.reject(CodeNoSeriesResolved, fmt.Sprintf("%d series, none matched inventory", len(unresolved)))
-		return o, nil
+		return o
 	}
 	if e.SuppressDuplicateSamples {
 		recs = e.dropUnchangedSamples(m, recs)
 		if len(recs) == 0 {
 			o.note(CodeDuplicateSample, "every record repeats its previous source sample")
-			return o, nil
+			return o
 		}
 	}
 	o.Records = recs
-	return o, nil
+	return o
 }
 
 // annotateSampleTimes recovers each series' last source sample time with a
@@ -661,9 +732,15 @@ func (e *Engine) streamRange(ctx context.Context, req Request, yield func(Outcom
 				yield(Outcome{}, err)
 				return
 			}
-			o, err := e.evaluateRangeOne(ctx, req, rq, m, c, grid)
-			if !yield(o, err) || err != nil {
+			outs, err := e.evaluateRangeOne(ctx, req, rq, m, c, grid)
+			if err != nil {
+				yield(Outcome{}, err)
 				return
+			}
+			for _, o := range outs {
+				if !yield(o, nil) {
+					return
+				}
 			}
 		}
 	}
@@ -671,32 +748,82 @@ func (e *Engine) streamRange(ctx context.Context, req Request, yield func(Outcom
 
 // evaluateRangeOne queries one mapping over the grid and emits one record per
 // series per grid step that has a sample.
-func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.RangeQuerier, m *catalog.Mapping, c scope.Cluster, grid []time.Time) (Outcome, error) {
-	o := newOutcome(step{m: m, c: c})
-
+func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.RangeQuerier, m *catalog.Mapping, c scope.Cluster, grid []time.Time) ([]Outcome, error) {
+	names := c.Clusters()
+	fail := func(code Code, detail string) []Outcome {
+		outs := make([]Outcome, 0, len(names))
+		for _, name := range names {
+			o := newOutcome(step{m: m, c: scope.Cluster{Name: name, Nodes: c.Nodes}})
+			o.reject(code, detail)
+			outs = append(outs, o)
+		}
+		return outs
+	}
 	q, err := render.Render(m, c, e.Render)
 	if err != nil {
-		o.reject(renderCode(err), err.Error())
-		return o, nil
+		return fail(renderCode(err), err.Error()), nil
 	}
-	noteIdentityAggregation(&o, q, m)
 	rr, err := rq.QueryRange(ctx, q, grid[0], grid[len(grid)-1], req.Range.Step)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return o, ctxErr
+			return nil, ctxErr
 		}
-		o.reject(CodeQueryFailed, err.Error())
-		return o, nil
+		return fail(CodeQueryFailed, err.Error()), nil
 	}
-	for _, w := range rr.Warnings {
-		o.note(CodeQueryWarning, w)
+	if len(rr.Series) == 0 {
+		outs := fail(CodeDataUnavailable, "query returned no series")
+		for i := range outs {
+			for _, w := range rr.Warnings {
+				outs[i].note(CodeQueryWarning, w)
+			}
+		}
+		return outs, nil
 	}
-	matrix := rr.Series
-	if len(matrix) == 0 {
-		o.reject(CodeDataUnavailable, "query returned no series")
-		return o, nil
+	if len(names) == 1 {
+		o := newOutcome(step{m: m, c: scope.Cluster{Name: names[0], Nodes: c.Nodes}})
+		for _, w := range rr.Warnings {
+			o.note(CodeQueryWarning, w)
+		}
+		outs := []Outcome{e.evaluateRangeSeries(ctx, req, o, m, rr.Series, grid)}
+		for i := range outs {
+			noteIdentityAggregation(&outs[i], q, m)
+		}
+		return outs, nil
 	}
 
+	inScope := make(map[string]bool, len(names))
+	for _, name := range names {
+		inScope[name] = true
+	}
+	groups := make(map[string][]thanos.Matrix, len(names))
+	for _, matrix := range rr.Series {
+		name := matrix.Labels["cluster"]
+		if !inScope[name] {
+			name = names[0]
+		}
+		groups[name] = append(groups[name], matrix)
+	}
+	outs := make([]Outcome, 0, len(names))
+	for _, name := range names {
+		o := newOutcome(step{m: m, c: scope.Cluster{Name: name, Nodes: c.Nodes}})
+		for _, w := range rr.Warnings {
+			o.note(CodeQueryWarning, w)
+		}
+		if len(groups[name]) == 0 {
+			o.reject(CodeDataUnavailable, "query returned no series for this cluster")
+			outs = append(outs, o)
+			continue
+		}
+		outs = append(outs, e.evaluateRangeSeries(ctx, req, o, m, groups[name], grid))
+	}
+	for i := range outs {
+		noteIdentityAggregation(&outs[i], q, m)
+	}
+	return outs, nil
+}
+
+// evaluateRangeSeries projects one cluster's matrices over the grid.
+func (e *Engine) evaluateRangeSeries(ctx context.Context, req Request, o Outcome, m *catalog.Mapping, matrix []thanos.Matrix, grid []time.Time) Outcome {
 	gaps := make([]int, len(matrix))
 	for _, at := range grid {
 		samples := make([]thanos.Sample, 0, len(matrix))
@@ -717,12 +844,12 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 		}
 		if err != nil {
 			o.reject(CodeAmbiguousSeries, err.Error())
-			return o, nil
+			return o
 		}
 		recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 		if err != nil {
 			o.reject(CodeResolverFailed, err.Error())
-			return o, nil
+			return o
 		}
 		for _, u := range unresolved {
 			o.note(CodeUnresolvedIdentity, fmt.Sprint(u.Identity))
@@ -738,7 +865,7 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 	if len(o.Records) == 0 {
 		o.reject(CodeNoSeriesResolved, "no grid step produced a record")
 	}
-	return o, nil
+	return o
 }
 
 // sampleAt returns the sample whose timestamp is exactly at, if any.
