@@ -14,6 +14,7 @@
 | `spoof` | Deterministic fake Thanos responses and an accept-anything resolver, so the whole catalog can run with no lab (used by tests and `rosetta demo`). |
 | `alarm` | Maps every rejection and diagnostic code to an alarm definition (severity, probable cause, message, permanence) and builds payloads with a `RAISE` or `CLEAR` action. A test fails if a code has no definition. |
 | `job` | A measurement job: configuration, an explicit state machine (pending, running, suspended, completed, failed) with a transition table, and a tick scheduler that calls `Engine.Evaluate` per interval with an injectable clock. |
+| `report` | Subscription and report envelope types, record framing for streaming, and a paging helper. No transport dependency; file delivery is out of scope. |
 
 ## Choices worth reviewing
 
