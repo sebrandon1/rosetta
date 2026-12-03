@@ -37,14 +37,17 @@ type Resolver interface {
 // rosetta extension carrying the series dimensions (e.g. device, mountpoint),
 // which the IM record has no field for.
 type Record struct {
-	PerformanceMeasurementJobID        string            `json:"performanceMeasurementJobId,omitempty"`
-	ResourceID                         string            `json:"resourceId"`
-	ResourceTypeID                     string            `json:"resourceTypeId,omitempty"`
-	PerformanceMeasurementDefinitionID string            `json:"performanceMeasurementDefinitionId"`
-	TimeStamp                          time.Time         `json:"timeStamp"`
-	MeasurementValue                   float64           `json:"measurementValue"`
-	IsSuspect                          bool              `json:"isSuspect"`
-	MeasurementDimensions              map[string]string `json:"measurementDimensions,omitempty"`
+	PerformanceMeasurementJobID        string    `json:"performanceMeasurementJobId,omitempty"`
+	ResourceID                         string    `json:"resourceId"`
+	ResourceTypeID                     string    `json:"resourceTypeId,omitempty"`
+	PerformanceMeasurementDefinitionID string    `json:"performanceMeasurementDefinitionId"`
+	TimeStamp                          time.Time `json:"timeStamp"`
+	// SourceSampleTime is when the source actually sampled the value. TimeStamp
+	// stays the collection time.
+	SourceSampleTime      *time.Time        `json:"sourceSampleTime,omitempty"`
+	MeasurementValue      float64           `json:"measurementValue"`
+	IsSuspect             bool              `json:"isSuspect"`
+	MeasurementDimensions map[string]string `json:"measurementDimensions,omitempty"`
 }
 
 // Unresolved is a series whose identity matched no inventory resource. Per
@@ -81,6 +84,7 @@ func Project(ctx context.Context, r Resolver, jobID string, m *catalog.Mapping, 
 			ResourceTypeID:                     res.TypeID,
 			PerformanceMeasurementDefinitionID: m.DefinitionID,
 			TimeStamp:                          s.Timestamp,
+			SourceSampleTime:                   s.SourceSampleTime,
 			MeasurementValue:                   s.Value,
 			IsSuspect:                          s.Suspect,
 			MeasurementDimensions:              dims,

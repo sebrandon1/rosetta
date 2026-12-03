@@ -92,6 +92,12 @@ The interval defaults to `render.Options.ForwardInterval` (five minutes). PromQL
 
 Set `render.Options.AggregateByIdentity` to wrap such expressions in `sum by (<identity labels>)`. The wrap makes the grouping explicit; it cannot restore a label the inner aggregation already removed, and it never overrides a mapping's explicit `SumBy`.
 
+## Source sample time
+
+Instant queries return the evaluation time, not when the source sampled the value. Set `Engine.CaptureSourceSampleTime` to recover the last source sample time with a short range read and carry it on `project.Record.SourceSampleTime`. `Record.TimeStamp` stays the collection time reported to the SMO.
+
+A second tick that runs before the next forwarding cycle would re-emit the same sample under a new timestamp. Set `Engine.SuppressDuplicateSamples` (it implies capture) to drop a record whose source sample time is unchanged since the previous evaluation of the same definition and resource. When every record repeats, the outcome has no records and a `DUPLICATE_SAMPLE_SUPPRESSED` diagnostic. The suppression map is per `Engine` and concurrency-safe; its size is bounded by the number of definition-and-resource pairs evaluated.
+
 ## Presence check
 
 `CheckPresence` answers a configuration question without evaluating any job: which catalog measures have source data on these clusters?

@@ -44,6 +44,10 @@ type Series struct {
 	// target, or the source unit when a percent series turns out to hold
 	// ratios. It is empty when the unit was not asserted.
 	ReportedUnit string
+	// SourceSampleTime is when the source last sampled this series, when the
+	// caller recovered it with a range read. Timestamp stays the collection
+	// time reported to the SMO.
+	SourceSampleTime *time.Time
 }
 
 // Diagnostic records a series that was dropped or adjusted, or a warning.
