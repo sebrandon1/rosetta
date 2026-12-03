@@ -108,6 +108,7 @@ A formula that combines two source metrics selects each input's latest sample in
 `scope.Cluster` accepts several cluster names through `Names`. Rendering produces one bounded matcher, `cluster=~"a|b"`, so a job covering many clusters issues one query instead of one per cluster. Results are split back per cluster by the forwarding `cluster` label, and each cluster keeps its own `Outcome`, records and rejections; a cluster with no series is reported as `DATA_UNAVAILABLE` for that cluster only. The same split applies to range reads.
 
 `Engine.QueryCount` renders a request and returns the number of distinct queries it would issue, without sending anything, so a job can be sized before it runs. An empty scope is still refused.
+
 ## Measurement jobs
 
 `job.New` wraps a configuration (definitions, scope, interval, reporting mode) and an engine in an explicit lifecycle: `PENDING`, `RUNNING`, `SUSPENDED`, `COMPLETED`, `FAILED`. Only the transitions in the table are legal; anything else returns `job.ErrIllegalTransition`.
@@ -123,6 +124,28 @@ err = j.Run(ctx, func(res rosetta.Result) { report(res) })
 ```
 
 `Tick` evaluates once and is legal only while running; a failed evaluation moves the job to `FAILED` and keeps the error. `Run` ticks on the configured interval until the context is cancelled (moving to `COMPLETED`) or the job leaves `RUNNING`. The engine is unchanged; a job calls `Evaluate` with its configuration.
+
+## Subscription reports
+
+`report.New` wraps one collection interval in an envelope: the subscription, the job, the collection time, envelope-level dimensions and the records. `Envelope.Frames` pages the records for streaming; the final frame carries `last: true`, and an empty interval still produces one empty final frame. `Envelope.ApplyDimensions` copies envelope dimensions onto records that do not set them.
+
+```json
+{
+  "subscriptionId": "sub-1",
+  "performanceMeasurementJobId": "job-1",
+  "collectedAt": "2026-12-01T12:00:00Z",
+  "measurementDimensions": {"site": "lab"},
+  "records": [
+    {
+      "resourceId": "node-1",
+      "performanceMeasureDefinitionId": "e999b96b-0004-579c-bc73-ab03f92663ab",
+      "timeStamp": "2026-12-01T12:00:00Z",
+      "measurementValue": 42,
+      "isSuspect": false
+    }
+  ]
+}
+```
 
 ## Presence check
 
