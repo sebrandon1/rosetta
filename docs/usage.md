@@ -102,6 +102,12 @@ A second tick that runs before the next forwarding cycle would re-emit the same 
 
 A formula that combines two source metrics selects each input's latest sample independently, so inputs sampled at different times can produce impossible values. Set `Engine.CheckSampleCoherence` to compare each source metric's latest sample time with a range read. Mappings with more than one `sourceMetrics` entry that exceed `validate.Options.SampleSkewTolerance` (five minutes by default) get an `INPUT_TIME_SKEW` diagnostic. Set `Engine.SkipIncoherentInputs` to withhold the records instead of reporting the diagnostic alongside them. The check costs one range read per source metric and runs only for multi-input mappings.
 
+## Multi-cluster scope
+
+`scope.Cluster` accepts several cluster names through `Names`. Rendering produces one bounded matcher, `cluster=~"a|b"`, so a job covering many clusters issues one query instead of one per cluster. Results are split back per cluster by the forwarding `cluster` label, and each cluster keeps its own `Outcome`, records and rejections; a cluster with no series is reported as `DATA_UNAVAILABLE` for that cluster only. The same split applies to range reads.
+
+`Engine.QueryCount` renders a request and returns the number of distinct queries it would issue, without sending anything, so a job can be sized before it runs. An empty scope is still refused.
+
 ## Presence check
 
 `CheckPresence` answers a configuration question without evaluating any job: which catalog measures have source data on these clusters?
