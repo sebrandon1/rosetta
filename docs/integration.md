@@ -68,6 +68,28 @@ If you add a seeded series, update both `integration/manifests/seeded-exporter.y
 and the constants in `integration/seeded_test.go`. The ServiceMonitor must keep
 `honorLabels: true`, or the exposed `cluster`/`instance` labels are renamed.
 
+## Mock Thanos server
+
+`thanosmock.New` serves `/api/v1/query` and `/api/v1/query_range` from a
+`thanos.Fixture`, so a consumer can drive the engine over HTTP without a
+cluster:
+
+```go
+fx, err := thanos.LoadFixture("testdata/spoke-1.json")
+if err != nil { return err }
+srv := httptest.NewServer(thanosmock.New(fx, thanosmock.Scenario{}))
+defer srv.Close()
+
+eng.Querier = thanos.NewClient(srv.URL, "", httpx.Options{})
+```
+
+A `query_range` request uses a range fixture entry when one exists and
+otherwise expands the instant entry into a two-point matrix per series.
+`Scenario` switches inject faults: `AbsentMetrics` returns no series for a
+matching query, `Partial` drops every second series and adds a warning,
+`RepeatTimestamps` makes every range point carry the start time, and `Skew`
+shifts every series after the first by the given duration.
+
 ## Notes
 
 - The OCP job needs the `OCP_PULL_SECRET` repository secret and `/dev/kvm`. It

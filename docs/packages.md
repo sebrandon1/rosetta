@@ -8,6 +8,7 @@
 | `scope` | Builds escaped label matchers. A scope may cover several clusters with one bounded `cluster=~` matcher. An empty scope is an error, never an unbounded query. |
 | `render` | Fills in template variables. Refuses mappings whose source binding hasn't been verified, as the PR requires. Also checks that rate-like range selectors span at least two collection intervals. |
 | `thanos` | `Querier` interface, an HTTP client, and a fixture replayer for tests. |
+| `thanosmock` | An HTTP server over a `thanos.Fixture` for `/api/v1/query` and `/api/v1/query_range`, with scenario switches for absent metrics, partial responses, repeated timestamps and skewed inputs. For tests and downstream consumers, with no external dependency. |
 | `validate` | Applies the PR's dimension policy and `resultHandling` rules to the query results. |
 | `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
 | `inventory` | `Resolver` backed by the O2IMS cluster and inventory APIs: NodeCluster by name, node by ClusterResource name, PhysicalServer through `resourceId` or a BareMetalHost name parsed from `node_name`. Lists are cached for 60s. |
