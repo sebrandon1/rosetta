@@ -26,6 +26,13 @@ func TestLoadEmbedded(t *testing.T) {
 	if byID, _ := c.ByID(m.DefinitionID); byID != m {
 		t.Error("ByID and ByName disagree")
 	}
+	d := c.Definitions[m.DefinitionID]
+	if d.Name != "cpuUtilization" || d.Class != ClassKubernetesNode || d.Description == "" {
+		t.Errorf("definition = %+v, want name, class and description from the source file", d)
+	}
+	if got := d.CollectionMethodOrEmpty(); got != "GAUGE" {
+		t.Errorf("collection method = %q, want GAUGE", got)
+	}
 }
 
 func TestLoadFSRejectsMappingWithoutDefinition(t *testing.T) {
@@ -50,6 +57,16 @@ func TestLoadFSRejectsDuplicateMapping(t *testing.T) {
 	}
 	if _, err := LoadFS(fsys); err == nil {
 		t.Fatal("expected duplicate error")
+	}
+}
+
+func TestCollectionMethodOrEmpty(t *testing.T) {
+	method := "GAUGE"
+	if got := (Definition{CollectionMethod: &method}).CollectionMethodOrEmpty(); got != "GAUGE" {
+		t.Errorf("got %q", got)
+	}
+	if got := (Definition{}).CollectionMethodOrEmpty(); got != "" {
+		t.Errorf("nil collection method: got %q", got)
 	}
 }
 
