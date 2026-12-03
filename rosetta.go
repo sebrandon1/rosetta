@@ -43,8 +43,9 @@ const (
 // Diagnostic codes raised by the engine itself. Validation diagnostics keep
 // the codes from package validate.
 const (
-	CodeQueryWarning       Code = "QUERY_WARNING"
-	CodeUnresolvedIdentity Code = "UNRESOLVED_IDENTITY"
+	CodeQueryWarning        Code = "QUERY_WARNING"
+	CodeUnresolvedIdentity  Code = "UNRESOLVED_IDENTITY"
+	CodeIdentityAggregation Code = "IDENTITY_AGGREGATION_DROPPED"
 )
 
 // ErrIncompleteEngine is returned when an Engine is missing a required field.
@@ -169,6 +170,16 @@ func (o *Outcome) note(code Code, detail string) {
 	o.Diagnostics = append(o.Diagnostics, Diagnostic{o.DefinitionID, o.Name, o.Cluster, code, detail})
 }
 
+// noteIdentityAggregation warns when the rendered expression aggregates away
+// a label that identifies the resource.
+func noteIdentityAggregation(o *Outcome, query string, m *catalog.Mapping) {
+	dropped := render.CheckIdentityAggregation(query, m.IdentityLabels)
+	if len(dropped) == 0 {
+		return
+	}
+	o.note(CodeIdentityAggregation, fmt.Sprintf("outermost aggregation drops identity labels %v", dropped))
+}
+
 // unknownDefinitionOutcome is the outcome for a definition ID the catalog
 // does not have.
 func unknownDefinitionOutcome(id string) Outcome {
@@ -270,6 +281,9 @@ func (e *Engine) stream(ctx context.Context, req Request, yield func(Outcome, er
 				return
 			}
 			o, err = e.evaluatePrepared(ctx, req, p, shared[i])
+			if err == nil {
+				noteIdentityAggregation(&o, p.q, p.step.m)
+			}
 		}
 		if !yield(o, err) || err != nil {
 			return
@@ -472,6 +486,7 @@ func (e *Engine) evaluateRangeOne(ctx context.Context, req Request, rq thanos.Ra
 		o.reject(renderCode(err), err.Error())
 		return o, nil
 	}
+	noteIdentityAggregation(&o, q, m)
 	rr, err := rq.QueryRange(ctx, q, grid[0], grid[len(grid)-1], req.Range.Step)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
