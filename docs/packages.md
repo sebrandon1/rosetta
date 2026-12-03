@@ -10,7 +10,7 @@
 | `thanos` | `Querier` interface, an HTTP client, and a fixture replayer for tests. |
 | `validate` | Applies the PR's dimension policy and `resultHandling` rules to the query results. |
 | `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
-| `inventory` | `Resolver` backed by the O2IMS cluster and inventory APIs: NodeCluster by name, node by ClusterResource name, PhysicalServer through `resourceId`. Lists are cached for 60s. |
+| `inventory` | `Resolver` backed by the O2IMS cluster and inventory APIs: NodeCluster by name, node by ClusterResource name, PhysicalServer through `resourceId` or a BareMetalHost name parsed from `node_name`. Lists are cached for 60s. |
 | `spoof` | Deterministic fake Thanos responses and an accept-anything resolver, so the whole catalog can run with no lab (used by tests and `rosetta demo`). |
 
 ## Choices worth reviewing

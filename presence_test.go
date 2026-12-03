@@ -184,11 +184,11 @@ func TestCheckPresenceDefaultCatalogBound(t *testing.T) {
 			sources[s] = true
 		}
 	}
-	if want := map[Code]int{CodeUnresolvedBinding: 41, CodeUnsupported: 9, CodeDisabled: 8}; fmt.Sprint(reasons) != fmt.Sprint(want) {
+	if want := map[Code]int{CodeUnresolvedBinding: 41, CodeUnsupported: 2, CodeDisabled: 8}; fmt.Sprint(reasons) != fmt.Sprint(want) {
 		t.Errorf("not-runnable reasons = %v, want %v", reasons, want)
 	}
-	if n := report.Counts()[PresenceAbsent]; n != 250 {
-		t.Errorf("absent = %d, want 250", n)
+	if n := report.Counts()[PresenceAbsent]; n != 257 {
+		t.Errorf("absent = %d, want 257", n)
 	}
 	if want := len(sources) * 2; len(q.queries) != want {
 		t.Errorf("queries = %d, want %d (%d sources x 2 batches)", len(q.queries), want, len(sources))

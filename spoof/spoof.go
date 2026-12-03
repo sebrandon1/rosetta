@@ -91,6 +91,9 @@ func response(m *catalog.Mapping, unit, cluster string, nodes []string) map[stri
 
 // identities returns one identity label set per spoofed resource.
 func identities(m *catalog.Mapping, cluster string, nodes []string) []map[string]string {
+	if m.Class == catalog.ClassPhysicalServer && m.NodeLabel() == "" {
+		return []map[string]string{{"cluster": cluster, catalog.PhysicalServerIdentityLabel: "default~bmh-0"}}
+	}
 	nodeLabel := m.NodeLabel()
 	if nodeLabel == "" {
 		return []map[string]string{{"cluster": cluster}}

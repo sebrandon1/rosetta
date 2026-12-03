@@ -34,7 +34,7 @@ With legacy-collector bindings, the 308 mappings break down as:
 |---|---:|
 | Render and run | 250 |
 | Refused: user-workload source binding not verified | 41 |
-| Refused: out of scope for this version (recording-rule provenance, BMC identity) | 9 |
+| Refused: out of scope for this version (recording-rule provenance) | 2 |
 | Disabled by override | 8 |
 
 On the lab hub, 179 of the 250 runnable measures have source data. The other 71 are absent mostly because a feature isn't in use (52 are virtualization measures on a cluster with no VMs), and 4 use metric names that upstream has renamed. See [presence-lab-2026-12.md](presence-lab-2026-12.md).

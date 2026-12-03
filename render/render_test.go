@@ -101,7 +101,7 @@ func TestRenderWholeCatalog(t *testing.T) {
 			t.Errorf("%s: unexpected error %v", m.Name, err)
 		}
 	}
-	want := map[string]int{"ok": 250, "disabled": 8, "unresolved": 41, "unsupported": 9}
+	want := map[string]int{"ok": 257, "disabled": 8, "unresolved": 41, "unsupported": 2}
 	for k, v := range want {
 		if counts[k] != v {
 			t.Errorf("%s = %d, want %d (all: %v)", k, counts[k], v, counts)
@@ -212,5 +212,26 @@ func TestPresenceGuard(t *testing.T) {
 		if got := PresenceGuard("up", tc.window); got != tc.want {
 			t.Errorf("PresenceGuard(up, %v) = %q, want %q", tc.window, got, tc.want)
 		}
+	}
+}
+
+func TestRenderPhysicalServerBareMetalHost(t *testing.T) {
+	req := "Resolve the requested physical resources first; scope each query to the collecting cluster and a verified BMC/BareMetalHost identity matcher."
+	m := &catalog.Mapping{
+		Class:                 catalog.ClassPhysicalServer,
+		PromQL:                "baremetal_power_status{${scope}}",
+		QueryScopeRequirement: req,
+	}
+	got, err := Render(m, scope.Cluster{Name: "spoke-1"}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `baremetal_power_status{cluster="spoke-1"}`; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	m.Class = catalog.ClassNodeCluster
+	if _, err := Render(m, scope.Cluster{Name: "spoke-1"}, Options{}); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("non-physical mapping with a BMH requirement: err = %v, want ErrUnsupported", err)
 	}
 }

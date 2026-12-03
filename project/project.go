@@ -132,5 +132,8 @@ func IdentityPath(id map[string]string) []string {
 			parts = append(parts, v)
 		}
 	}
+	if v, ok := id[catalog.PhysicalServerIdentityLabel]; ok {
+		parts = append(parts, v)
+	}
 	return parts
 }

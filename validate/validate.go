@@ -236,9 +236,16 @@ func maxValue(series []Series) float64 {
 }
 
 func identity(m *catalog.Mapping, labels map[string]string) (map[string]string, []string) {
-	id := make(map[string]string, len(m.IdentityLabels))
+	required := m.IdentityLabels
+	// Hardware series identify a server by node_name, but physical-server
+	// measures derived from node-exporter already carry a node label.
+	if m.Class == catalog.ClassPhysicalServer && m.NodeLabel() == "" &&
+		!slices.Contains(required, catalog.PhysicalServerIdentityLabel) {
+		required = append(slices.Clone(required), catalog.PhysicalServerIdentityLabel)
+	}
+	id := make(map[string]string, len(required))
 	var missing []string
-	for _, l := range m.IdentityLabels {
+	for _, l := range required {
 		v, ok := labels[l]
 		if !ok || v == "" {
 			missing = append(missing, l)
@@ -257,7 +264,8 @@ func dimensions(m *catalog.Mapping, labels map[string]string) map[string]string 
 	dims := map[string]string{}
 	if m.DimensionPolicy != nil && m.DimensionPolicy.Mode == catalog.DimensionModePreserveAll {
 		for k, v := range labels {
-			if slices.Contains(m.IdentityLabels, k) || slices.Contains(ForwardingLabels, k) ||
+			if slices.Contains(m.IdentityLabels, k) || k == catalog.PhysicalServerIdentityLabel ||
+				slices.Contains(ForwardingLabels, k) ||
 				slices.Contains(m.DimensionPolicy.ExcludeLabels, k) {
 				continue
 			}

@@ -41,8 +41,12 @@ var (
 	}
 	pools     = []ResourcePool{{ID: "pool-a"}, {ID: "pool-b"}}
 	resources = map[string][]Resource{
-		"pool-a": {{ID: "res-server-0", TypeID: "rt-server"}},
-		"pool-b": {{ID: "res-shared", TypeID: "rt-server"}},
+		"pool-a": {{ID: "res-server-0", TypeID: "rt-server", Name: "bmh-master-0"}},
+		"pool-b": {
+			{ID: "res-shared", TypeID: "rt-server"},
+			{ID: "res-dup-a", TypeID: "rt-server", Name: "bmh-dup"},
+			{ID: "res-dup-b", TypeID: "rt-server", Name: "bmh-dup"},
+		},
 	}
 )
 
@@ -175,6 +179,40 @@ func TestResolveClusterIDCrossCheck(t *testing.T) {
 	}
 	if got, want := r.Stats(), (Stats{ClusterIDChecked: 2, ClusterIDMismatched: 1}); got != want {
 		t.Errorf("Stats = %+v, want %+v", got, want)
+	}
+}
+
+func TestResolveBareMetalHost(t *testing.T) {
+	api := newFakeAPI(t)
+	r := &Resolver{Lister: api.client()}
+	ctx := context.Background()
+
+	res, ok, err := r.Resolve(ctx, catalog.ClassPhysicalServer, map[string]string{
+		"cluster": "spoke-1", catalog.PhysicalServerIdentityLabel: "openshift-machine-api~bmh-master-0",
+	})
+	if err != nil || !ok || res.ID != "res-server-0" || res.TypeID != "rt-server" {
+		t.Fatalf("res = %+v, ok = %v, err = %v; want res-server-0", res, ok, err)
+	}
+
+	if _, ok, err := r.Resolve(ctx, catalog.ClassPhysicalServer, map[string]string{
+		"cluster": "spoke-1", catalog.PhysicalServerIdentityLabel: "openshift-machine-api~missing",
+	}); err != nil || ok {
+		t.Fatalf("missing host: ok = %v, err = %v; want unresolved", ok, err)
+	}
+	if _, ok, err := r.Resolve(ctx, catalog.ClassPhysicalServer, map[string]string{
+		"cluster": "spoke-1", catalog.PhysicalServerIdentityLabel: "bmh-master-0",
+	}); err != nil || !ok {
+		t.Fatalf("identity without a namespace: ok = %v, err = %v; want resolved", ok, err)
+	}
+	if _, ok, err := r.Resolve(ctx, catalog.ClassPhysicalServer, map[string]string{
+		"cluster": "spoke-1", catalog.PhysicalServerIdentityLabel: "ns~bmh-dup",
+	}); err != nil || ok {
+		t.Fatalf("ambiguous host: ok = %v, err = %v; want unresolved", ok, err)
+	}
+
+	stats := r.Stats()
+	if stats.BareMetalHostResolved != 2 || stats.BareMetalHostUnresolved != 2 {
+		t.Errorf("stats = %+v, want two resolved and two unresolved", stats)
 	}
 }
 

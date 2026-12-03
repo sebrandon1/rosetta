@@ -36,9 +36,10 @@ eng.Resolver = &inventory.Resolver{Lister: client} // TTL defaults to 60s
 |---|---|---|---|
 | NodeCluster | the NodeCluster whose `name` equals the `cluster` label | no NodeCluster has that name | two NodeClusters share the name (`inventory.ErrAmbiguous`, naming both IDs) |
 | KubernetesNode | the ClusterResource in that NodeCluster's `clusterResourceIds` whose `name` equals `instance`, or else `node` | no ClusterResource matches | two ClusterResources of the cluster share the name |
-| PhysicalServer | the inventory Resource that the ClusterResource's `resourceId` names | `resourceId` is empty or the nil UUID, is shared with another ClusterResource, or is in no resource pool | as for KubernetesNode |
+| PhysicalServer | the inventory Resource that the ClusterResource's `resourceId` names; for hardware series, the Resource whose `name` equals the BareMetalHost part of a `node_name` value shaped `<namespace>~<name>` | `resourceId` is empty or the nil UUID, is shared with another ClusterResource, or is in no resource pool; no Resource, or several, match the BareMetalHost name | as for KubernetesNode |
 
 - When the series carries ACM's `clusterID` and it differs from the resolved `nodeClusterId`, the series is not resolved, and `Resolver.Stats()` counts the mismatch.
+- Hardware mappings whose only identity is the cluster now use `node_name` as an additional identity label, so each server keeps its own series. `Resolver.Stats()` also counts BareMetalHost identities that resolved and those that matched no resource or several.
 - NodeClusters and ClusterResources are listed in full once per TTL, so a job over many clusters makes the same handful of requests as one over a single cluster. Resource pools are listed only when a PhysicalServer is resolved.
 - The O2IMS list endpoints aren't paged.
 - Set `Client.InventoryBaseURL` when the inventory API is reached separately from the cluster API, for example through two port-forwards.
