@@ -162,3 +162,27 @@ func TestSkewTolerance(t *testing.T) {
 		t.Errorf("configured = %v, want 1m", got)
 	}
 }
+
+func TestPhysicalServerIdentity(t *testing.T) {
+	m := &catalog.Mapping{Class: catalog.ClassPhysicalServer, IdentityLabels: []string{"cluster"}}
+	at := time.Unix(1700000000, 0)
+	samples := []thanos.Sample{{
+		Labels: map[string]string{"cluster": "c", "node_name": "ns~bmh", "device": "sda"},
+		Value:  1, Timestamp: at,
+	}}
+	series, diags, err := NormalizeWith(m, "", samples, Options{})
+	if err != nil || len(diags) != 0 || len(series) != 1 {
+		t.Fatalf("series = %+v, diags = %+v, err = %v", series, diags, err)
+	}
+	if series[0].Identity["node_name"] != "ns~bmh" {
+		t.Errorf("identity = %v, want node_name", series[0].Identity)
+	}
+	if _, ok := series[0].Dimensions["node_name"]; ok {
+		t.Errorf("node_name leaked into dimensions: %v", series[0].Dimensions)
+	}
+
+	missing := []thanos.Sample{{Labels: map[string]string{"cluster": "c"}, Value: 1, Timestamp: at}}
+	if _, diags, _ := NormalizeWith(m, "", missing, Options{}); len(diags) == 0 {
+		t.Error("expected MISSING_IDENTITY_LABEL for a hardware series without node_name")
+	}
+}

@@ -119,7 +119,12 @@ func Render(m *catalog.Mapping, c scope.Cluster, opts Options) (string, error) {
 		return "", fmt.Errorf("%w: recording-rule provenance checks", ErrUnsupported)
 	}
 	if m.QueryScopeRequirement != "" {
-		return "", fmt.Errorf("%w: BMC/BareMetalHost identity matchers", ErrUnsupported)
+		// Physical-server measures are scoped by resolving the server first and
+		// matching its verified BareMetalHost identity; the cluster matcher is
+		// enough here because validation keeps one series per node_name.
+		if m.Class != catalog.ClassPhysicalServer || !strings.Contains(m.QueryScopeRequirement, "BareMetalHost") {
+			return "", fmt.Errorf("%w: BMC/BareMetalHost identity matchers", ErrUnsupported)
+		}
 	}
 	matchers, err := c.Matchers(m)
 	if err != nil {

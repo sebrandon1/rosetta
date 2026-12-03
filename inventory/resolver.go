@@ -58,22 +58,35 @@ type Resolver struct {
 	snap    *snapshot
 	servers *serverIndex
 
-	checked    atomic.Int64
-	mismatched atomic.Int64
+	checked       atomic.Int64
+	mismatched    atomic.Int64
+	bmhResolved   atomic.Int64
+	bmhUnresolved atomic.Int64
 }
 
-// Stats counts the clusterID cross-checks since the Resolver was created.
+// Stats counts the clusterID cross-checks and BareMetalHost lookups since the
+// Resolver was created.
 type Stats struct {
 	// ClusterIDChecked is the number of identities that carried a clusterID
 	// and named a known cluster.
 	ClusterIDChecked int64
 	// ClusterIDMismatched is how many of those differed from nodeClusterId.
 	ClusterIDMismatched int64
+	// BareMetalHostResolved is the number of node_name identities that matched
+	// exactly one inventory resource.
+	BareMetalHostResolved int64
+	// BareMetalHostUnresolved is the number that matched none or several.
+	BareMetalHostUnresolved int64
 }
 
-// Stats returns the clusterID cross-check counts.
+// Stats returns the cross-check and BareMetalHost counts.
 func (r *Resolver) Stats() Stats {
-	return Stats{ClusterIDChecked: r.checked.Load(), ClusterIDMismatched: r.mismatched.Load()}
+	return Stats{
+		ClusterIDChecked:        r.checked.Load(),
+		ClusterIDMismatched:     r.mismatched.Load(),
+		BareMetalHostResolved:   r.bmhResolved.Load(),
+		BareMetalHostUnresolved: r.bmhUnresolved.Load(),
+	}
 }
 
 // snapshot is one fetch of the cluster API.
@@ -87,8 +100,9 @@ type snapshot struct {
 
 // serverIndex is one fetch of the inventory API.
 type serverIndex struct {
-	at   time.Time
-	byID map[string]Resource
+	at     time.Time
+	byID   map[string]Resource
+	byName map[string][]Resource
 }
 
 // Resolve implements project.Resolver.
@@ -111,7 +125,11 @@ func (r *Resolver) Resolve(ctx context.Context, class string, id map[string]stri
 	switch class {
 	case catalog.ClassNodeCluster:
 		return project.Resource{ID: nc.ID, TypeID: nc.TypeID}, true, nil
-	case catalog.ClassKubernetesNode, catalog.ClassPhysicalServer:
+	case catalog.ClassPhysicalServer:
+		if bmh := id[catalog.PhysicalServerIdentityLabel]; bmh != "" {
+			return r.resolveBareMetalHost(ctx, bmh)
+		}
+	case catalog.ClassKubernetesNode:
 	default:
 		return project.Resource{}, false, nil
 	}
@@ -131,6 +149,26 @@ func (r *Resolver) Resolve(ctx context.Context, class string, id map[string]stri
 	}
 	res, ok := servers.byID[cr.ResourceID]
 	return project.Resource{ID: res.ID, TypeID: res.TypeID}, ok, nil
+}
+
+// resolveBareMetalHost maps "<namespace>~<name>" to the one inventory resource
+// with that BareMetalHost name.
+func (r *Resolver) resolveBareMetalHost(ctx context.Context, identity string) (project.Resource, bool, error) {
+	servers, err := r.serverIndex(ctx)
+	if err != nil {
+		return project.Resource{}, false, err
+	}
+	name := identity
+	if i := strings.IndexByte(identity, '~'); i >= 0 {
+		name = identity[i+1:]
+	}
+	matches := servers.byName[name]
+	if len(matches) != 1 {
+		r.bmhUnresolved.Add(1)
+		return project.Resource{}, false, nil
+	}
+	r.bmhResolved.Add(1)
+	return project.Resource{ID: matches[0].ID, TypeID: matches[0].TypeID}, true, nil
 }
 
 // cluster returns the one NodeCluster called name.
@@ -226,7 +264,7 @@ func (r *Resolver) serverIndex(ctx context.Context) (*serverIndex, error) {
 	if err != nil {
 		return nil, fmt.Errorf("inventory: list resource pools: %w", err)
 	}
-	idx := &serverIndex{at: now, byID: map[string]Resource{}}
+	idx := &serverIndex{at: now, byID: map[string]Resource{}, byName: map[string][]Resource{}}
 	for _, p := range pools {
 		res, err := r.Lister.Resources(ctx, p.ID)
 		if err != nil {
@@ -234,6 +272,9 @@ func (r *Resolver) serverIndex(ctx context.Context) (*serverIndex, error) {
 		}
 		for _, x := range res {
 			idx.byID[x.ID] = x
+			if x.Name != "" {
+				idx.byName[x.Name] = append(idx.byName[x.Name], x)
+			}
 		}
 	}
 	r.servers = idx

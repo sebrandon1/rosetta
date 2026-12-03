@@ -50,6 +50,7 @@ type ResourcePool struct {
 type Resource struct {
 	ID     string `json:"resourceId"`
 	TypeID string `json:"resourceTypeId"`
+	Name   string `json:"name"`
 }
 
 // defaultHTTP is shared by Clients with no HTTP client, so connections are reused.

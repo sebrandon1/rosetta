@@ -24,6 +24,11 @@ const (
 // cluster: node-exporter series use "instance", kube-state-metrics use "node".
 var NodeIdentityLabels = []string{"instance", "node"}
 
+// PhysicalServerIdentityLabel names a physical server in hardware series. Its
+// value has the form "<namespace>~<BareMetalHost name>", which is not the OS
+// hostname.
+const PhysicalServerIdentityLabel = "node_name"
+
 // NodeLabel returns the mapping's node identity label, or "" for
 // cluster-level mappings.
 func (m *Mapping) NodeLabel() string {
