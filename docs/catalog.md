@@ -13,6 +13,19 @@ Lab evidence: [CNF-30141 findings gist](https://gist.github.com/sebrandon1/de069
 
 To refresh the vendored catalog from an oran-o2ims checkout, run `make sync-catalog REF=<git ref> [REPO=<path>]`. It copies the four JSON files, rewrites `catalog/data/SOURCE.md`, regenerates the Tier-0 golden file and runs the tests.
 
+## Catalog quality checks
+
+`catalog.Check` validates the loaded catalog without refusing to load it. It reports findings for
+missing required fields (name, class, unit), unit disagreement between definitions that share a
+measurement name, unknown measure-set roles or dimension policies, mappings whose class differs
+from their definition, dimension labels that are blank, duplicated or also an identity label, and
+publishable flags that disagree with the standards-validation fields. Each finding carries a
+severity; the report also counts the publishable definitions.
+
+`make check-catalog` prints the report and fails CI only on error-severity findings. The embedded
+draft catalog currently yields no errors and 46 warnings, all definitions without a
+`measurementUnit`; that is the set of measures whose dictionary metadata is incomplete.
+
 ## Catalog coverage today
 
 With legacy-collector bindings, the 308 mappings break down as:

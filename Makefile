@@ -2,7 +2,7 @@ GO ?= go
 COVERAGE_FILE := coverage.out
 COVERAGE_THRESHOLD ?= 80
 
-.PHONY: all fmt vet lint test check-fixtures tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp presence resolve
+.PHONY: all fmt vet lint test check-fixtures check-catalog tidy-check coverage check-coverage update-golden sync-catalog integration integration-kind integration-ocp presence resolve
 
 all: fmt vet lint test
 
@@ -22,6 +22,9 @@ test: check-fixtures
 
 check-fixtures:
 	./hack/check-fixtures.sh
+
+check-catalog:
+	go run ./hack/check-catalog
 
 tidy-check:
 	$(GO) mod tidy -diff

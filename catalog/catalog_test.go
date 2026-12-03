@@ -33,6 +33,17 @@ func TestLoadEmbedded(t *testing.T) {
 	if got := d.CollectionMethodOrEmpty(); got != "GAUGE" {
 		t.Errorf("collection method = %q, want GAUGE", got)
 	}
+	if got := len(c.Dictionaries); got != 3 {
+		t.Fatalf("dictionaries = %d, want 3", got)
+	}
+	for _, dict := range c.Dictionaries {
+		if dict.Status != "DRAFT_REQUIRES_VALIDATION" || dict.StandardsValidation.Publishable {
+			t.Errorf("dictionary %s: status=%q publishable=%v", dict.Class, dict.Status, dict.StandardsValidation.Publishable)
+		}
+	}
+	if d.Status != "DRAFT_REQUIRES_VALIDATION" {
+		t.Errorf("definition status = %q, want the file status", d.Status)
+	}
 }
 
 func TestLoadFSRejectsMappingWithoutDefinition(t *testing.T) {
