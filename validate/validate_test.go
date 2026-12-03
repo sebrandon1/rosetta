@@ -153,3 +153,12 @@ func TestNormalizeKeepsClusterID(t *testing.T) {
 		t.Errorf("clusterID leaked into the identity: %v", got[0].Identity)
 	}
 }
+
+func TestSkewTolerance(t *testing.T) {
+	if got := (Options{}).SkewTolerance(); got != DefaultSampleSkewTolerance {
+		t.Errorf("default = %v, want %v", got, DefaultSampleSkewTolerance)
+	}
+	if got := (Options{SampleSkewTolerance: time.Minute}).SkewTolerance(); got != time.Minute {
+		t.Errorf("configured = %v, want 1m", got)
+	}
+}

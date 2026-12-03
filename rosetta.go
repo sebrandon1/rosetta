@@ -51,6 +51,7 @@ const (
 	CodeIdentityAggregation   Code = "IDENTITY_AGGREGATION_DROPPED"
 	CodeSampleTimeUnavailable Code = "SOURCE_SAMPLE_TIME_UNAVAILABLE"
 	CodeDuplicateSample       Code = "DUPLICATE_SAMPLE_SUPPRESSED"
+	CodeInputTimeSkew         Code = "INPUT_TIME_SKEW"
 )
 
 // ErrIncompleteEngine is returned when an Engine is missing a required field.
@@ -70,6 +71,14 @@ type Engine struct {
 	// changed since the previous evaluation of the same definition and
 	// resource. It implies CaptureSourceSampleTime.
 	SuppressDuplicateSamples bool
+	// CheckSampleCoherence compares the latest sample time of each source
+	// metric for mappings with more than one source. It costs one range read
+	// per source metric.
+	CheckSampleCoherence bool
+	// SkipIncoherentInputs withholds records when CheckSampleCoherence finds
+	// inputs farther apart than the tolerance. Without it the measure is
+	// evaluated and only a diagnostic is reported.
+	SkipIncoherentInputs bool
 	// Units controls how percent and ratio values are reported. The zero value
 	// keeps the source unit.
 	Units validate.Options
@@ -194,6 +203,62 @@ func noteIdentityAggregation(o *Outcome, query string, m *catalog.Mapping) {
 		return
 	}
 	o.note(CodeIdentityAggregation, fmt.Sprintf("outermost aggregation drops identity labels %v", dropped))
+}
+
+// checkInputSkew compares the latest sample of every source metric of a
+// multi-input mapping. It reports a diagnostic beyond the tolerance and
+// returns true when records should be withheld.
+func (e *Engine) checkInputSkew(ctx context.Context, p prepared, at time.Time, o *Outcome) bool {
+	m := p.step.m
+	if !e.CheckSampleCoherence || len(m.SourceMetrics) < 2 {
+		return false
+	}
+	rq, ok := e.Querier.(thanos.RangeQuerier)
+	if !ok {
+		return false
+	}
+	interval := e.Render.Interval()
+	latest := make([]time.Time, len(m.SourceMetrics))
+	for i, metric := range m.SourceMetrics {
+		query := "__name__=" + scope.Quote(metric) + "," + scope.MatchAny("cluster", []string{p.step.c.Name})
+		rr, err := rq.QueryRange(ctx, "{"+query+"}", at.Add(-2*interval), at, interval)
+		if err != nil {
+			return false
+		}
+		var newest time.Time
+		for _, matrix := range rr.Series {
+			for _, point := range matrix.Points {
+				if point.Timestamp.After(newest) {
+					newest = point.Timestamp
+				}
+			}
+		}
+		if newest.IsZero() {
+			return false
+		}
+		latest[i] = newest
+	}
+	lo, hi := latest[0], latest[0]
+	for _, tm := range latest[1:] {
+		if tm.Before(lo) {
+			lo = tm
+		}
+		if tm.After(hi) {
+			hi = tm
+		}
+	}
+	skew := hi.Sub(lo)
+	tolerance := e.Units.SkewTolerance()
+	if skew <= tolerance {
+		return false
+	}
+	parts := make([]string, len(m.SourceMetrics))
+	for i, metric := range m.SourceMetrics {
+		parts[i] = fmt.Sprintf("%s=%s", metric, latest[i].UTC().Format(time.RFC3339))
+	}
+	o.note(CodeInputTimeSkew, fmt.Sprintf("source samples span %s (tolerance %s): %s",
+		skew, tolerance, strings.Join(parts, ", ")))
+	return e.SkipIncoherentInputs
 }
 
 // unknownDefinitionOutcome is the outcome for a definition ID the catalog
@@ -432,6 +497,9 @@ func (e *Engine) evaluatePrepared(ctx context.Context, req Request, p prepared, 
 	}
 	if e.CaptureSourceSampleTime || e.SuppressDuplicateSamples {
 		e.annotateSampleTimes(ctx, p, req.At, series, &o)
+	}
+	if e.checkInputSkew(ctx, p, req.At, &o) {
+		return o, nil
 	}
 	recs, unresolved, err := project.Project(ctx, e.Resolver, req.JobID, m, series)
 	if err != nil {
