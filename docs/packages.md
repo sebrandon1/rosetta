@@ -12,6 +12,7 @@
 | `project` | `Resolver` interface (inventory lookup) and the O-RAN record shape. |
 | `inventory` | `Resolver` backed by the O2IMS cluster and inventory APIs: NodeCluster by name, node by ClusterResource name, PhysicalServer through `resourceId` or a BareMetalHost name parsed from `node_name`. Lists are cached for 60s. |
 | `spoof` | Deterministic fake Thanos responses and an accept-anything resolver, so the whole catalog can run with no lab (used by tests and `rosetta demo`). |
+| `alarm` | Maps every rejection and diagnostic code to an alarm definition (severity, probable cause, message, permanence) and builds payloads with a `RAISE` or `CLEAR` action. A test fails if a code has no definition. |
 
 ## Choices worth reviewing
 
