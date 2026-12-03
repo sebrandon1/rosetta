@@ -59,6 +59,7 @@ type Mapping struct {
 	SourceScopeRequirement   *SourceScopeRequirement `json:"sourceScopeRequirement,omitempty"`
 	QueryScopeRequirement    string                  `json:"queryScopeRequirement,omitempty"`
 	RecordingRuleRequirement json.RawMessage         `json:"recordingRuleRequirement,omitempty"`
+	MeasurementRole          string                  `json:"measurementRole,omitempty"`
 
 	// Fields below are set by overrides, never by the source catalog.
 
@@ -79,11 +80,23 @@ type SourceScopeRequirement struct {
 	Channel string `json:"channel"`
 }
 
-// Definition is one O-RAN performance measure definition. Only the ID and unit
-// are acted on; the rest stay in the source file, as with Mapping.
+// Definition is one O-RAN performance measure definition.
 type Definition struct {
-	ID   string  `json:"performanceMeasureDefinitionId"`
-	Unit *string `json:"measurementUnit"`
+	ID               string  `json:"performanceMeasureDefinitionId"`
+	Name             string  `json:"measurementName"`
+	Class            string  `json:"measureObjectClass"`
+	Description      string  `json:"description"`
+	CollectionMethod *string `json:"collectionMethod"`
+	Unit             *string `json:"measurementUnit"`
+}
+
+// CollectionMethodOrEmpty returns the collection method, or "" when the
+// definition declares none.
+func (d Definition) CollectionMethodOrEmpty() string {
+	if d.CollectionMethod == nil {
+		return ""
+	}
+	return *d.CollectionMethod
 }
 
 // UnitOrEmpty returns the unit, or "" when the definition has none.
