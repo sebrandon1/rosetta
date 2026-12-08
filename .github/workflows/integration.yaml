@@ -51,12 +51,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
       - name: Deploy kind with monitoring
-        uses: palmsoftware/quick-k8s@bc45c9b754b7d87cc536e9c9d6c011a879bccbe8 # v1.0.13
+        uses: palmsoftware/quick-k8s@f5a0b77d9dc9140f77e1c4520ee34395ab866430 # v1.0.14
         with:
           enableClusterMonitoring: true
           numWorkerNodes: 2
@@ -88,12 +88,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
       - name: Deploy OpenShift with monitoring
-        uses: palmsoftware/quick-ocp@19b5835e69e448dd627ee4cef17c0792e0194a52 # v1.1.1
+        uses: palmsoftware/quick-ocp@ba57d9b555f4e17437a872c6e164de7c56b80195 # v1.1.2
         with:
           ocpPullSecret: ${{ secrets.OCP_PULL_SECRET }}
           enableClusterMonitoring: true
